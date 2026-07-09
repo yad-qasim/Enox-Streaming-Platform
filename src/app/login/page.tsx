@@ -110,7 +110,7 @@ function LoginForm() {
                     <Input
                       id="email"
                       type="email"
-                      placeholder="you@example.com"
+                      placeholder="you@gmail.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
@@ -163,13 +163,14 @@ function LoginForm() {
                     <Input
                       id="reg-email"
                       type="email"
-                      placeholder="you@example.com"
+                      placeholder="you@gmail.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       className="pl-10"
                     />
                   </div>
+                  <p className="text-xs text-muted-foreground">Use a Gmail address for the best experience.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reg-password">Password</Label>
