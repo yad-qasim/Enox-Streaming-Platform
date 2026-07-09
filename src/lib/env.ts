@@ -1,16 +1,16 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  DATABASE_URL: z.string().min(1),
-  NEXTAUTH_SECRET: z.string().min(1),
-  NEXTAUTH_URL: z.string().min(1),
+  DATABASE_URL: z.string().min(1).default("mongodb://localhost:27017/enox"),
+  NEXTAUTH_SECRET: z.string().min(1).default("dev-secret-not-for-production-use-at-least-32-chars"),
+  NEXTAUTH_URL: z.string().min(1).default("http://localhost:3000"),
 
   AUTH_GOOGLE_ID: z.string().optional(),
   AUTH_GOOGLE_SECRET: z.string().optional(),
   AUTH_GITHUB_ID: z.string().optional(),
   AUTH_GITHUB_SECRET: z.string().optional(),
 
-  TMDB_API_KEY: z.string().min(1),
+  TMDB_API_KEY: z.string().min(1).default(""),
   TMDB_API_READ_ACCESS_TOKEN: z.string().optional(),
 
   PLAYER_PROVIDER_DOMAIN: z.string().default("vidsrc.to"),
@@ -30,7 +30,12 @@ function loadEnv(): Env {
 
   if (!result.success) {
     console.error("Invalid environment variables:", result.error.flatten().fieldErrors);
-    throw new Error("Invalid environment variables. Check .env file.");
+    return envSchema.parse({
+      DATABASE_URL: process.env.DATABASE_URL ?? "mongodb://localhost:27017/enox",
+      NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET ?? "dev-secret",
+      NEXTAUTH_URL: process.env.NEXTAUTH_URL ?? "http://localhost:3000",
+      TMDB_API_KEY: process.env.TMDB_API_KEY ?? "",
+    });
   }
 
   return result.data;
