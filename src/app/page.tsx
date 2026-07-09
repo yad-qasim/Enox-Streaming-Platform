@@ -1,0 +1,174 @@
+import { Suspense } from "react";
+import { tmdb } from "@/lib/tmdb";
+import { Hero } from "@/components/hero";
+import { Carousel } from "@/components/carousel";
+import { MediaCard, MediaCardSkeleton } from "@/components/media-card";
+import { auth } from "@/lib/auth";
+import { ContinueWatching } from "@/lib/models";
+import { connectDB } from "@/lib/db";
+import { Types } from "mongoose";
+
+export default async function HomePage() {
+  const session = await auth();
+
+  const [homeData, featured] = await Promise.all([
+    tmdb.getHomeData(),
+    tmdb.getFeaturedContent(),
+  ]);
+
+  const featuredItem = featured[0] ?? homeData.trendingMovies[0];
+
+  let continueWatching: Array<{ tmdbId: number; mediaType: string; title: string; posterPath: string | null; season: number | null; episode: number | null }> = [];
+
+  if (session?.user?.id) {
+    await connectDB();
+    const userId = new Types.ObjectId(session.user.id);
+    continueWatching = await ContinueWatching.find({ userId }).sort({ updatedAt: -1 }).limit(20).lean();
+  }
+
+  return (
+    <div className="space-y-8 pb-12">
+      <Hero item={featuredItem as never} />
+
+      <div className="space-y-8 -mt-8 relative z-10">
+        {continueWatching.length > 0 && (
+          <Carousel title="Continue Watching">
+            {continueWatching.map((item) => (
+              <MediaCard
+                key={`${item._id ?? item.tmdbId}-${item.season}-${item.episode}`}
+                id={item.tmdbId}
+                mediaType={item.mediaType as "movie" | "tv"}
+                title={item.title}
+                posterPath={item.posterPath}
+                releaseDate={null}
+                voteAverage={0}
+              />
+            ))}
+          </Carousel>
+        )}
+
+        <Carousel title="Trending Movies">
+          {homeData.trendingMovies.map((movie, i) => (
+            <MediaCard
+              key={movie.id}
+              id={movie.id}
+              mediaType="movie"
+              title={movie.title}
+              posterPath={movie.poster_path}
+              releaseDate={movie.release_date}
+              voteAverage={movie.vote_average}
+              overview={movie.overview}
+              priority={i < 5}
+            />
+          ))}
+        </Carousel>
+
+        <Carousel title="Trending TV Shows">
+          {homeData.trendingTV.map((show, i) => (
+            <MediaCard
+              key={show.id}
+              id={show.id}
+              mediaType="tv"
+              title={show.name}
+              posterPath={show.poster_path}
+              releaseDate={show.first_air_date}
+              voteAverage={show.vote_average}
+              overview={show.overview}
+              priority={i < 5}
+            />
+          ))}
+        </Carousel>
+
+        <Carousel title="Popular Movies">
+          {homeData.popularMovies.map((movie) => (
+            <MediaCard
+              key={movie.id}
+              id={movie.id}
+              mediaType="movie"
+              title={movie.title}
+              posterPath={movie.poster_path}
+              releaseDate={movie.release_date}
+              voteAverage={movie.vote_average}
+              overview={movie.overview}
+            />
+          ))}
+        </Carousel>
+
+        <Carousel title="Popular TV Shows">
+          {homeData.popularTV.map((show) => (
+            <MediaCard
+              key={show.id}
+              id={show.id}
+              mediaType="tv"
+              title={show.name}
+              posterPath={show.poster_path}
+              releaseDate={show.first_air_date}
+              voteAverage={show.vote_average}
+              overview={show.overview}
+            />
+          ))}
+        </Carousel>
+
+        <Carousel title="Top Rated Movies">
+          {homeData.topRatedMovies.map((movie) => (
+            <MediaCard
+              key={movie.id}
+              id={movie.id}
+              mediaType="movie"
+              title={movie.title}
+              posterPath={movie.poster_path}
+              releaseDate={movie.release_date}
+              voteAverage={movie.vote_average}
+              overview={movie.overview}
+            />
+          ))}
+        </Carousel>
+
+        <Carousel title="Top Rated TV Shows">
+          {homeData.topRatedTV.map((show) => (
+            <MediaCard
+              key={show.id}
+              id={show.id}
+              mediaType="tv"
+              title={show.name}
+              posterPath={show.poster_path}
+              releaseDate={show.first_air_date}
+              voteAverage={show.vote_average}
+              overview={show.overview}
+            />
+          ))}
+        </Carousel>
+
+        <Carousel title="Upcoming Movies">
+          {homeData.upcomingMovies.map((movie) => (
+            <MediaCard
+              key={movie.id}
+              id={movie.id}
+              mediaType="movie"
+              title={movie.title}
+              posterPath={movie.poster_path}
+              releaseDate={movie.release_date}
+              voteAverage={movie.vote_average}
+              overview={movie.overview}
+            />
+          ))}
+        </Carousel>
+
+        <Carousel title="Airing Today">
+          {homeData.airingToday.map((show) => (
+            <MediaCard
+              key={show.id}
+              id={show.id}
+              mediaType="tv"
+              title={show.name}
+              posterPath={show.poster_path}
+              releaseDate={show.first_air_date}
+              voteAverage={show.vote_average}
+              overview={show.overview}
+            />
+          ))}
+        </Carousel>
+      </div>
+    </div>
+  );
+}
