@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const tmdbId = Number(searchParams.get("tmdbId"));
-  const mediaType = searchParams.get("mediaType");
+  const mediaType = searchParams.get("mediaType") as "movie" | "tv" | null;
 
   if (!tmdbId || !mediaType) {
     return NextResponse.json({ error: "Missing parameters" }, { status: 400 });

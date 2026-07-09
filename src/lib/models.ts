@@ -142,6 +142,7 @@ export interface IContinueWatching extends Document {
   tmdbId: number;
   mediaType: "movie" | "tv";
   title: string;
+  posterPath: string | null;
   season: number | null;
   episode: number | null;
   position: number;
@@ -155,6 +156,7 @@ const ContinueWatchingSchema = new Schema(
     tmdbId: { type: Number, required: true },
     mediaType: { type: String, enum: ["movie", "tv"], required: true },
     title: { type: String, required: true },
+    posterPath: { type: String, default: null },
     season: { type: Number, default: null },
     episode: { type: Number, default: null },
     position: { type: Number, default: 0 },

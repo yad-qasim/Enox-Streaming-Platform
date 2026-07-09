@@ -18,12 +18,20 @@ export default async function HomePage() {
 
   const featuredItem = featured[0] ?? homeData.trendingMovies[0];
 
-  let continueWatching: Array<{ tmdbId: number; mediaType: string; title: string; posterPath: string | null; season: number | null; episode: number | null }> = [];
+  let continueWatching: Array<{ tmdbId: number; mediaType: string; title: string; posterPath: string | null; season: number | null; episode: number | null; _id?: unknown }> = [];
 
   if (session?.user?.id) {
     await connectDB();
     const userId = new Types.ObjectId(session.user.id);
-    continueWatching = await ContinueWatching.find({ userId }).sort({ updatedAt: -1 }).limit(20).lean();
+    const results = await ContinueWatching.find({ userId }).sort({ updatedAt: -1 }).limit(20).lean();
+    continueWatching = results.map((r) => ({
+      tmdbId: r.tmdbId,
+      mediaType: r.mediaType,
+      title: r.title,
+      posterPath: r.posterPath,
+      season: r.season,
+      episode: r.episode,
+    }));
   }
 
   return (
@@ -35,7 +43,7 @@ export default async function HomePage() {
           <Carousel title="Continue Watching">
             {continueWatching.map((item) => (
               <MediaCard
-                key={`${item._id ?? item.tmdbId}-${item.season}-${item.episode}`}
+                key={`${item.tmdbId}-${item.season}-${item.episode}`}
                 id={item.tmdbId}
                 mediaType={item.mediaType as "movie" | "tv"}
                 title={item.title}
