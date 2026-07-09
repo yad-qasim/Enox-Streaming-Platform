@@ -7,7 +7,7 @@ import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
 import { getPlayerSources } from "@/server/player/provider";
 import { playerConfig } from "@/lib/env";
-import { ChevronLeft, ShieldCheck } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 interface PageProps {
   params: Promise<{ type: string; id: string; season?: string; episode?: string }>;
@@ -114,22 +114,6 @@ export default async function WatchPage({ params }: PageProps) {
           prevHref={hasPrev ? `/watch/tv/${tmdbId}/${seasonNum}/${episodeNum! - 1}` : undefined}
           nextHref={hasNext ? `/watch/tv/${tmdbId}/${seasonNum}/${(episodeNum ?? 1) + 1}` : undefined}
         />
-
-        <div className="flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
-          <ShieldCheck className="h-5 w-5 text-amber-500 shrink-0" />
-          <p className="text-sm text-muted-foreground">
-            For the best experience, install{" "}
-            <a
-              href="https://ublockorigin.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-amber-500 hover:text-amber-400 underline underline-offset-2"
-            >
-              uBlock Origin
-            </a>{" "}
-            to block pop-up ads from video servers. If a server doesn't play, try another from the server selector in the top-right.
-          </p>
-        </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>

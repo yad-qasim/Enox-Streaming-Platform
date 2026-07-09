@@ -36,7 +36,9 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-8 pb-12">
-      <Hero items={featuredItems as never} />
+      <div className="-mt-16">
+        <Hero items={featuredItems as never} />
+      </div>
 
       <div className="space-y-8 -mt-8 relative z-10">
         {continueWatching.length > 0 && (
