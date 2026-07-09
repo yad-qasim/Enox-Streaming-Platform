@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Play, Star, Calendar, Tv, User, ChevronDown, Check } from "lucide-react";
+
+export const revalidate = 3600;
 import { tmdb, type TMDBSeason, type TMDBEpisode } from "@/lib/tmdb";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

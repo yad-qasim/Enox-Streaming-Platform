@@ -9,11 +9,21 @@ if (!cached) {
 }
 
 export async function connectDB() {
-  if ((cached as { conn: typeof mongoose | null }).conn) return (cached as { conn: typeof mongoose | null }).conn;
+  if ((cached as { conn: typeof mongoose | null }).conn) {
+    return (cached as { conn: typeof mongoose | null }).conn;
+  }
 
   if (!(cached as { promise: Promise<typeof mongoose> | null }).promise) {
     (cached as { promise: Promise<typeof mongoose> | null }).promise = mongoose
-      .connect(MONGODB_URI)
+      .connect(MONGODB_URI, {
+        maxPoolSize: 50,
+        minPoolSize: 5,
+        serverSelectionTimeoutMS: 10000,
+        socketTimeoutMS: 45000,
+        connectTimeoutMS: 10000,
+        retryWrites: true,
+        retryReads: true,
+      })
       .then((m) => m);
   }
 

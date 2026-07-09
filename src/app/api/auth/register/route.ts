@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { User } from "@/lib/models";
 import { connectDB } from "@/lib/db";
+import { rateLimit, getClientIP } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
   name: z.string().min(1).max(100),
@@ -11,6 +12,16 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIP(request);
+  const limit = rateLimit(`register:${ip}`, 5);
+
+  if (!limit.success) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(limit.resetIn / 1000)) } }
+    );
+  }
+
   await connectDB();
   try {
     const body = await request.json();

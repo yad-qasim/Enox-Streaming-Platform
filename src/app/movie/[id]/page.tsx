@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Play, Star, Clock, Calendar, DollarSign, Building2, Film, User } from "lucide-react";
+
+export const revalidate = 3600;
 import { tmdb } from "@/lib/tmdb";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

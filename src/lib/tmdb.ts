@@ -1,5 +1,6 @@
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
+import { cachedFetch } from "@/lib/cache";
 
 export const tmdbImage = {
   poster: (path: string | null | undefined, size: "w92" | "w154" | "w185" | "w342" | "w500" | "original" = "w342") =>
@@ -199,15 +200,19 @@ async function tmdbFetch<T>(path: string, params?: Record<string, string | numbe
     }
   }
 
-  const res = await fetch(url.toString(), {
-    next: { revalidate: 3600 },
-  });
+  const cacheKey = url.toString();
 
-  if (!res.ok) {
-    throw new Error(`TMDB API error: ${res.status} ${res.statusText}`);
-  }
+  return cachedFetch<T>(cacheKey, async () => {
+    const res = await fetch(cacheKey, {
+      next: { revalidate: 3600 },
+    });
 
-  return res.json() as Promise<T>;
+    if (!res.ok) {
+      throw new Error(`TMDB API error: ${res.status} ${res.statusText}`);
+    }
+
+    return res.json() as Promise<T>;
+  }, 300);
 }
 
 function normalizeMedia(item: Record<string, unknown> & { id: number; media_type?: MediaType }): MediaItem {

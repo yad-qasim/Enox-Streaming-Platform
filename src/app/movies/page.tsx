@@ -3,6 +3,8 @@ import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
 import type { Metadata } from "next";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: "Movies",
   description: "Browse and watch popular, top-rated, and upcoming movies on Enox.",
