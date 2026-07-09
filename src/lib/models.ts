@@ -187,6 +187,8 @@ export interface IAnnouncement extends Document {
   message: string;
   type: "info" | "warning" | "success" | "error";
   active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const AnnouncementSchema = new Schema(
