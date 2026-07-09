@@ -16,7 +16,7 @@ export default async function HomePage() {
     tmdb.getFeaturedContent(),
   ]);
 
-  const featuredItem = featured[0] ?? homeData.trendingMovies[0];
+  const featuredItems = featured.length > 0 ? featured : [homeData.trendingMovies[0]];
 
   let continueWatching: Array<{ tmdbId: number; mediaType: string; title: string; posterPath: string | null; season: number | null; episode: number | null; _id?: unknown }> = [];
 
@@ -36,7 +36,7 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-8 pb-12">
-      <Hero item={featuredItem as never} />
+      <Hero items={featuredItems as never} />
 
       <div className="space-y-8 -mt-8 relative z-10">
         {continueWatching.length > 0 && (

@@ -315,7 +315,7 @@ export const tmdb = {
     const trending = await this.trending.all("week");
     const top = trending.results
       .filter((item) => item.backdrop_path && item.overview)
-      .slice(0, 5);
+      .slice(0, 8);
     return top;
   },
 };
