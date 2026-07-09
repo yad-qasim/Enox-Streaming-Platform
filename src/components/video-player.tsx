@@ -114,7 +114,6 @@ export function VideoPlayer({
         className="absolute inset-0 w-full h-full z-0"
         frameBorder="0"
         referrerPolicy="origin"
-        sandbox="allow-scripts allow-same-origin allow-presentation allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
       />
 
       {!isPlaying && (
