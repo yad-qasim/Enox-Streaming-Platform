@@ -120,9 +120,9 @@ function vidLinkUrl(params: PlayerParams): string {
 function vidFastUrl(params: PlayerParams): string {
   const { mediaType, tmdbId, season, episode } = params;
   if (mediaType === "movie") {
-    return `https://vidfast.pro/movie/${tmdbId}`;
+    return `https://vidfast.vc/movie/${tmdbId}`;
   }
-  return `https://vidfast.pro/tv/${tmdbId}/${season ?? 1}/${episode ?? 1}`;
+  return `https://vidfast.vc/tv/${tmdbId}/${season ?? 1}/${episode ?? 1}`;
 }
 
 function smashyStreamUrl(params: PlayerParams): string {
@@ -137,11 +137,12 @@ export const defaultProvider: PlayerProvider = {
   name: "primary",
 
   buildUrl(params: PlayerParams): string {
-    return multiEmbedUrl(params);
+    return vidFastUrl(params);
   },
 
   getSources(params: PlayerParams): PlayerSource[] {
     return [
+      { name: "VidFast", url: vidFastUrl(params), quality: "Auto" },
       { name: "MultiEmbed", url: multiEmbedUrl(params), quality: "Auto" },
       { name: "VidSrc.to", url: vidsrcUrl(params), quality: "Auto" },
       { name: "VidSrc.xyz", url: vidsrcXyzUrl(params), quality: "Auto" },
@@ -154,7 +155,6 @@ export const defaultProvider: PlayerProvider = {
       { name: "2Embed.skin", url: twoEmbedSkinUrl(params), quality: "Auto" },
       { name: "AutoEmbed", url: autoEmbedUrl(params), quality: "Auto" },
       { name: "VidLink", url: vidLinkUrl(params), quality: "Auto" },
-      { name: "VidFast", url: vidFastUrl(params), quality: "Auto" },
       { name: "SmashyStream", url: smashyStreamUrl(params), quality: "Auto" },
     ];
   },
