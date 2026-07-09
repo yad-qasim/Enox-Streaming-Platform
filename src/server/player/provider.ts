@@ -137,11 +137,12 @@ export const defaultProvider: PlayerProvider = {
   name: "primary",
 
   buildUrl(params: PlayerParams): string {
-    return vidFastUrl(params);
+    return vidsrcPmUrl(params);
   },
 
   getSources(params: PlayerParams): PlayerSource[] {
     return [
+      { name: "VidSrc.pm", url: vidsrcPmUrl(params), quality: "Auto" },
       { name: "VidFast", url: vidFastUrl(params), quality: "Auto" },
       { name: "MultiEmbed", url: multiEmbedUrl(params), quality: "Auto" },
       { name: "VidSrc.to", url: vidsrcUrl(params), quality: "Auto" },
@@ -149,7 +150,6 @@ export const defaultProvider: PlayerProvider = {
       { name: "VidSrc.in", url: vidsrcInUrl(params), quality: "Auto" },
       { name: "VidSrc.net", url: vidsrcNetUrl(params), quality: "Auto" },
       { name: "VidSrc.pro", url: vidsrcProUrl(params), quality: "Auto" },
-      { name: "VidSrc.pm", url: vidsrcPmUrl(params), quality: "Auto" },
       { name: "VidSrc.cc", url: vidsrcCcUrl(params), quality: "Auto" },
       { name: "2Embed", url: twoEmbedUrl(params), quality: "Auto" },
       { name: "2Embed.skin", url: twoEmbedSkinUrl(params), quality: "Auto" },
