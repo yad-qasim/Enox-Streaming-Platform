@@ -113,7 +113,7 @@ export function VideoPlayer({
         allowFullScreen
         className="absolute inset-0 w-full h-full z-0"
         frameBorder="0"
-        referrerPolicy="origin"
+        referrerPolicy="no-referrer"
       />
 
       {!isPlaying && (
