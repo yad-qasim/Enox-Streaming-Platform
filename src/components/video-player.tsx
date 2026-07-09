@@ -58,17 +58,6 @@ export function VideoPlayer({
 
   const currentSource = sources[currentSourceIndex];
 
-  useEffect(() => {
-    if (!isPlaying) return;
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-      return "";
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isPlaying]);
-
   const toggleFullscreen = useCallback(async () => {
     if (!containerRef.current) return;
     if (!document.fullscreenElement) {
@@ -125,6 +114,7 @@ export function VideoPlayer({
         className="absolute inset-0 w-full h-full z-0"
         frameBorder="0"
         referrerPolicy="origin"
+        sandbox="allow-scripts allow-same-origin allow-presentation allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
       />
 
       {!isPlaying && (
