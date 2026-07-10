@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { MediaCard } from "@/components/media-card";
-import { getLocalFavorites, getLocalWatchLater } from "@/lib/local-storage";
+import { getLocalFavorites, getLocalWatchLater, getLocalHistory } from "@/lib/local-storage";
 import type { LocalItem } from "@/lib/local-storage";
 import { Bookmark, Heart, Clock } from "lucide-react";
 
@@ -24,7 +24,7 @@ export function LocalList({ type }: LocalListProps) {
     } else if (type === "watch-later") {
       setItems(getLocalWatchLater());
     } else {
-      setItems([]);
+      setItems(getLocalHistory());
     }
     setLoading(false);
   }, [status, session, type]);

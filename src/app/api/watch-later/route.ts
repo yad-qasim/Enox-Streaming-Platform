@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { WatchHistory } from "@/lib/models";
+import { WatchLater } from "@/lib/models";
 import { connectDB } from "@/lib/db";
 import { Types } from "mongoose";
 
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     const data = schema.parse(body);
     const userId = new Types.ObjectId(session.user.id);
 
-    await WatchHistory.findOneAndUpdate(
+    await WatchLater.findOneAndUpdate(
       { userId, tmdbId: data.tmdbId, mediaType: data.mediaType },
       {
         userId,
@@ -60,7 +60,7 @@ export async function DELETE(request: NextRequest) {
     }).parse(body);
     const userId = new Types.ObjectId(session.user.id);
 
-    await WatchHistory.deleteOne({ userId, tmdbId, mediaType });
+    await WatchLater.deleteOne({ userId, tmdbId, mediaType });
 
     return NextResponse.json({ success: true });
   } catch {
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
 
   await connectDB();
   const userId = new Types.ObjectId(session.user.id);
-  const history = await WatchHistory.find({ userId }).sort({ createdAt: -1 }).limit(50);
+  const items = await WatchLater.find({ userId }).sort({ createdAt: -1 }).limit(50);
 
-  return NextResponse.json({ history });
+  return NextResponse.json({ items });
 }

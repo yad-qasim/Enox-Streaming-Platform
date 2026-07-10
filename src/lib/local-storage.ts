@@ -9,6 +9,7 @@ export interface LocalItem {
 
 const FAV_KEY = "enox:favorites";
 const WATCH_LATER_KEY = "enox:watch-later";
+const HISTORY_KEY = "enox:history";
 
 function getItems(key: string): LocalItem[] {
   if (typeof window === "undefined") return [];
@@ -65,4 +66,18 @@ export function toggleLocalWatchLater(item: Omit<LocalItem, "addedAt">): boolean
   items.unshift({ ...item, addedAt: Date.now() });
   saveItems(WATCH_LATER_KEY, items);
   return true;
+}
+
+export function getLocalHistory(): LocalItem[] {
+  return getItems(HISTORY_KEY);
+}
+
+export function addLocalHistory(item: Omit<LocalItem, "addedAt">) {
+  const items = getItems(HISTORY_KEY);
+  const idx = items.findIndex((i) => i.tmdbId === item.tmdbId && i.mediaType === item.mediaType);
+  if (idx >= 0) {
+    items.splice(idx, 1);
+  }
+  items.unshift({ ...item, addedAt: Date.now() });
+  saveItems(HISTORY_KEY, items.slice(0, 50));
 }

@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useSession } from "next-auth/react";
+import { addLocalHistory } from "@/lib/local-storage";
 import type { MediaType } from "@/lib/tmdb";
 
 interface PlayerSource {
@@ -39,6 +41,8 @@ interface VideoPlayerProps {
 }
 
 export function VideoPlayer({
+  tmdbId,
+  mediaType,
   title,
   season,
   episode,
@@ -50,6 +54,7 @@ export function VideoPlayer({
   posterUrl,
 }: VideoPlayerProps) {
   const router = useRouter();
+  const { data: session } = useSession();
   const containerRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [currentSourceIndex, setCurrentSourceIndex] = useState(0);
@@ -92,7 +97,16 @@ export function VideoPlayer({
 
   const handlePlay = useCallback(() => {
     setIsPlaying(true);
-  }, []);
+    if (session?.user?.id) {
+      fetch("/api/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tmdbId, mediaType, title, posterPath: posterUrl ?? null, season, episode }),
+      }).catch(() => {});
+    } else {
+      addLocalHistory({ tmdbId, mediaType, title, posterPath: posterUrl ?? null });
+    }
+  }, [session, tmdbId, mediaType, title, posterUrl, season, episode]);
 
   const handleSourceChange = useCallback((index: number) => {
     setCurrentSourceIndex(index);

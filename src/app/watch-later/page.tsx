@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auth";
-import { ContinueWatching } from "@/lib/models";
+import { WatchLater } from "@/lib/models";
 import { connectDB } from "@/lib/db";
 import { Types } from "mongoose";
 import { MediaCard } from "@/components/media-card";
@@ -20,7 +20,7 @@ export default async function WatchLaterPage() {
 
   await connectDB();
   const userId = new Types.ObjectId(session.user.id);
-  const items = await ContinueWatching.find({ userId }).sort({ updatedAt: -1 }).lean();
+  const items = await WatchLater.find({ userId }).sort({ createdAt: -1 }).lean();
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 pb-12">

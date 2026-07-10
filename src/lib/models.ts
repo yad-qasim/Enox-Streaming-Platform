@@ -136,6 +136,27 @@ const WatchHistorySchema = new Schema(
 );
 WatchHistorySchema.index({ userId: 1, tmdbId: 1, mediaType: 1 }, { unique: true });
 
+export interface IWatchLater extends Document {
+  _id: mongoose.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  posterPath: string | null;
+}
+
+const WatchLaterSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    tmdbId: { type: Number, required: true },
+    mediaType: { type: String, enum: ["movie", "tv"], required: true },
+    title: { type: String, required: true },
+    posterPath: { type: String, default: null },
+  },
+  { timestamps: true }
+);
+WatchLaterSchema.index({ userId: 1, tmdbId: 1, mediaType: 1 }, { unique: true });
+
 export interface IContinueWatching extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
@@ -240,6 +261,7 @@ export const Session = (mongoose.models.Session as Model<ISession>) || mongoose.
 export const VerificationToken = (mongoose.models.VerificationToken as Model<IVerificationToken>) || mongoose.model<IVerificationToken>("VerificationToken", VerificationTokenSchema);
 export const Favorite = (mongoose.models.Favorite as Model<IFavorite>) || mongoose.model<IFavorite>("Favorite", FavoriteSchema);
 export const WatchHistory = (mongoose.models.WatchHistory as Model<IWatchHistory>) || mongoose.model<IWatchHistory>("WatchHistory", WatchHistorySchema);
+export const WatchLater = (mongoose.models.WatchLater as Model<IWatchLater>) || mongoose.model<IWatchLater>("WatchLater", WatchLaterSchema);
 export const ContinueWatching = (mongoose.models.ContinueWatching as Model<IContinueWatching>) || mongoose.model<IContinueWatching>("ContinueWatching", ContinueWatchingSchema);
 export const UserSettings = (mongoose.models.UserSettings as Model<IUserSettings>) || mongoose.model<IUserSettings>("UserSettings", UserSettingsSchema);
 export const Announcement = (mongoose.models.Announcement as Model<IAnnouncement>) || mongoose.model<IAnnouncement>("Announcement", AnnouncementSchema);

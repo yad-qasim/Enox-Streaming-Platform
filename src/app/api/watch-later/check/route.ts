@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { WatchHistory } from "@/lib/models";
+import { WatchLater } from "@/lib/models";
 import { connectDB } from "@/lib/db";
 import { Types } from "mongoose";
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
   await connectDB();
   const userId = new Types.ObjectId(session.user.id);
-  const item = await WatchHistory.findOne({ userId, tmdbId, mediaType });
+  const item = await WatchLater.findOne({ userId, tmdbId, mediaType });
 
   return NextResponse.json({ inList: Boolean(item) });
 }
