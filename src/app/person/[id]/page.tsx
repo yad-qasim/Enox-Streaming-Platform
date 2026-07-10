@@ -47,7 +47,7 @@ export default async function PersonPage({ params }: PageProps) {
     notFound();
   }
 
-  const profileImage = tmdb.image.profile(person.profile_path, "w300");
+  const profileImage = tmdb.image.profile(person.profile_path, "h632");
   const movieCast = (credits.cast || [])
     .filter((c) => c.media_type === "movie")
     .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
