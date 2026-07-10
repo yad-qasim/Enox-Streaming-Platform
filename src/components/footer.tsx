@@ -18,21 +18,22 @@ export function Footer() {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs text-muted-foreground">Powered by TMDB</span>
+            <span className="h-4 w-px bg-border" />
             <a
               href="https://yadqasim.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 group"
+              className="flex items-center gap-2.5 rounded-full border border-border bg-card/50 px-3 py-1.5 transition-all hover:border-primary/40 hover:bg-primary/5 group"
             >
               <Image
                 src="/icon.svg"
                 alt="Yad Qasim"
-                width={32}
-                height={32}
-                className="h-8 w-8 transition-transform group-hover:scale-110"
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-full ring-2 ring-border group-hover:ring-primary/40 transition-all"
               />
               <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                Yad Qasim
+                yadqasim.dev
               </span>
             </a>
           </div>
