@@ -11,6 +11,10 @@ import bcrypt from "bcryptjs";
 const client = new MongoClient(env.DATABASE_URL);
 const clientPromise = client.connect();
 
+const isProduction = process.env.NODE_ENV === "production";
+const cookiePrefix = isProduction ? "__Secure-" : "";
+const cookieSecure = isProduction;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: MongoDBAdapter(clientPromise),
   session: { strategy: "jwt" },
@@ -19,57 +23,57 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   cookies: {
     sessionToken: {
-      name: `__Secure-authjs.session-token`,
+      name: `${cookiePrefix}authjs.session-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: true,
+        secure: cookieSecure,
       },
     },
     callbackUrl: {
-      name: `__Secure-authjs.callback-url`,
+      name: `${cookiePrefix}authjs.callback-url`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: true,
+        secure: cookieSecure,
       },
     },
     csrfToken: {
-      name: `__Secure-authjs.csrf-token`,
+      name: `${cookiePrefix}authjs.csrf-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: true,
+        secure: cookieSecure,
       },
     },
     pkceCodeVerifier: {
-      name: `__Secure-authjs.pkce-code-verifier`,
+      name: `${cookiePrefix}authjs.pkce-code-verifier`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: true,
+        secure: cookieSecure,
       },
     },
     state: {
-      name: `__Secure-authjs.state`,
+      name: `${cookiePrefix}authjs.state`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: true,
+        secure: cookieSecure,
       },
     },
     nonce: {
-      name: `__Secure-authjs.nonce`,
+      name: `${cookiePrefix}authjs.nonce`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: true,
+        secure: cookieSecure,
       },
     },
   },

@@ -241,8 +241,8 @@ export default async function MovieDetailPage({ params }: PageProps) {
               <h2 className="text-xl font-bold mb-4">Cast</h2>
               <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
                 {cast.map((member) => (
-                  <div key={member.id} className="w-28 shrink-0 text-center">
-                    <div className="relative w-28 h-28 rounded-full overflow-hidden bg-muted mb-2">
+                  <Link key={member.id} href={`/person/${member.id}`} className="w-28 shrink-0 text-center group">
+                    <div className="relative w-28 h-28 rounded-full overflow-hidden bg-muted mb-2 ring-2 ring-transparent group-hover:ring-primary/50 transition-all">
                       {member.profile_path ? (
                         <Image
                           src={tmdb.image.profile(member.profile_path, "w185")!}
@@ -257,9 +257,9 @@ export default async function MovieDetailPage({ params }: PageProps) {
                         </div>
                       )}
                     </div>
-                    <p className="text-sm font-medium line-clamp-1">{member.name}</p>
+                    <p className="text-sm font-medium line-clamp-1 group-hover:text-primary transition-colors">{member.name}</p>
                     <p className="text-xs text-muted-foreground line-clamp-1">{member.character}</p>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </section>

@@ -16,7 +16,15 @@ export function Footer() {
             <Link href="/history" className="hover:text-foreground transition-colors">History</Link>
           </div>
           <p className="text-xs text-muted-foreground">
-            Powered by TMDB • Built with Next.js
+            Powered by TMDB • Made by{" "}
+            <a
+              href="https://yadqasim.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              Yad Qasim
+            </a>
           </p>
         </div>
       </div>

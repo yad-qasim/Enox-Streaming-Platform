@@ -279,6 +279,17 @@ export const tmdb = {
       tmdbFetch<TMDBPageResponse<TMDBPerson>>(`/search/person`, { query, page, include_adult: false }),
   },
 
+  person: {
+    details: (id: number) =>
+      tmdbFetch<TMDBPerson & { birthday: string | null; deathday: string | null; place_of_birth: string | null; biography: string; homepage: string | null; also_known_as: string[] }>(`/person/${id}`),
+    movieCredits: (id: number) =>
+      tmdbFetch<{ cast: Array<{ id: number; title: string; poster_path: string | null; release_date: string; character: string; popularity: number }>; crew: Array<{ id: number; title: string; job: string }> }>(`/person/${id}/movie_credits`),
+    tvCredits: (id: number) =>
+      tmdbFetch<{ cast: Array<{ id: number; name: string; poster_path: string | null; first_air_date: string; character: string; popularity: number; episode_count: number }>; crew: Array<{ id: number; name: string; job: string }> }>(`/person/${id}/tv_credits`),
+    combinedCredits: (id: number) =>
+      tmdbFetch<{ cast: Array<{ id: number; title?: string; name?: string; poster_path: string | null; release_date?: string; first_air_date?: string; character: string; media_type: string; popularity: number }>; crew: Array<{ id: number; title?: string; name?: string; job: string; media_type: string }> }>(`/person/${id}/combined_credits`),
+  },
+
   genres: {
     movies: () => tmdbFetch<{ genres: TMDBGenre[] }>(`/genre/movie/list`),
     tv: () => tmdbFetch<{ genres: TMDBGenre[] }>(`/genre/tv/list`),

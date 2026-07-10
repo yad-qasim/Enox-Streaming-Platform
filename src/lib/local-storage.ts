@@ -1,0 +1,68 @@
+export interface LocalItem {
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  posterPath: string | null;
+  backdropPath?: string | null;
+  addedAt: number;
+}
+
+const FAV_KEY = "enox:favorites";
+const WATCH_LATER_KEY = "enox:watch-later";
+
+function getItems(key: string): LocalItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveItems(key: string, items: LocalItem[]) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(key, JSON.stringify(items));
+}
+
+export function getLocalFavorites(): LocalItem[] {
+  return getItems(FAV_KEY);
+}
+
+export function getLocalWatchLater(): LocalItem[] {
+  return getItems(WATCH_LATER_KEY);
+}
+
+export function isLocalFavorite(tmdbId: number, mediaType: "movie" | "tv"): boolean {
+  return getItems(FAV_KEY).some((i) => i.tmdbId === tmdbId && i.mediaType === mediaType);
+}
+
+export function isLocalWatchLater(tmdbId: number, mediaType: "movie" | "tv"): boolean {
+  return getItems(WATCH_LATER_KEY).some((i) => i.tmdbId === tmdbId && i.mediaType === mediaType);
+}
+
+export function toggleLocalFavorite(item: Omit<LocalItem, "addedAt">): boolean {
+  const items = getItems(FAV_KEY);
+  const idx = items.findIndex((i) => i.tmdbId === item.tmdbId && i.mediaType === item.mediaType);
+  if (idx >= 0) {
+    items.splice(idx, 1);
+    saveItems(FAV_KEY, items);
+    return false;
+  }
+  items.unshift({ ...item, addedAt: Date.now() });
+  saveItems(FAV_KEY, items);
+  return true;
+}
+
+export function toggleLocalWatchLater(item: Omit<LocalItem, "addedAt">): boolean {
+  const items = getItems(WATCH_LATER_KEY);
+  const idx = items.findIndex((i) => i.tmdbId === item.tmdbId && i.mediaType === item.mediaType);
+  if (idx >= 0) {
+    items.splice(idx, 1);
+    saveItems(WATCH_LATER_KEY, items);
+    return false;
+  }
+  items.unshift({ ...item, addedAt: Date.now() });
+  saveItems(WATCH_LATER_KEY, items);
+  return true;
+}

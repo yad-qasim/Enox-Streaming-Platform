@@ -5,7 +5,7 @@ export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isLoggedIn = Boolean(req.auth?.user);
 
-  const protectedRoutes = ["/profile", "/favorites", "/history", "/watch-later", "/settings"];
+  const protectedRoutes = ["/profile", "/settings"];
   const adminRoutes = ["/admin"];
 
   if (adminRoutes.some((route) => pathname.startsWith(route))) {
@@ -27,5 +27,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/profile/:path*", "/favorites/:path*", "/history/:path*", "/watch-later/:path*", "/settings/:path*", "/admin/:path*"],
+  matcher: ["/profile/:path*", "/settings/:path*", "/admin/:path*"],
 };

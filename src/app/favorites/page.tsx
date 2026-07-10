@@ -1,9 +1,9 @@
-import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { Favorite } from "@/lib/models";
 import { connectDB } from "@/lib/db";
 import { Types } from "mongoose";
 import { MediaCard } from "@/components/media-card";
+import { LocalList } from "@/components/local-list";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -13,7 +13,10 @@ export const metadata: Metadata = {
 
 export default async function FavoritesPage() {
   const session = await auth();
-  if (!session?.user?.id) redirect("/login");
+
+  if (!session?.user?.id) {
+    return <LocalList type="favorites" />;
+  }
 
   await connectDB();
   const userId = new Types.ObjectId(session.user.id);
