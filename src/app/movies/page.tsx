@@ -1,6 +1,7 @@
 import { tmdb } from "@/lib/tmdb";
 import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
+import { InfiniteGrid } from "@/components/infinite-grid";
 import type { Metadata } from "next";
 
 export const revalidate = 300;
@@ -11,12 +12,13 @@ export const metadata: Metadata = {
 };
 
 export default async function MoviesPage() {
-  const [popular, topRated, upcoming, nowPlaying, trending] = await Promise.all([
+  const [popular, topRated, upcoming, nowPlaying, trending, moreMovies] = await Promise.all([
     tmdb.movies.popular(),
     tmdb.movies.topRated(),
     tmdb.movies.upcoming(),
     tmdb.movies.nowPlaying(),
     tmdb.trending.movies("week"),
+    tmdb.movies.popular(2),
   ]);
 
   return (
@@ -101,6 +103,22 @@ export default async function MoviesPage() {
           />
         ))}
       </Carousel>
+
+      <div className="px-4 sm:px-6 lg:px-8">
+        <InfiniteGrid
+          title="More Movies"
+          mediaType="movie"
+          initialItems={moreMovies.results.map((m) => ({
+            id: m.id,
+            title: m.title,
+            poster_path: m.poster_path,
+            release_date: m.release_date,
+            vote_average: m.vote_average,
+            overview: m.overview,
+          }))}
+          initialPage={3}
+        />
+      </div>
     </div>
   );
 }
