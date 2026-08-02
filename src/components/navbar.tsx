@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { Home, Film, Tv, Menu, X, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { SearchBar } from "@/components/search-bar";
 import { UserMenu } from "@/components/user-menu";
 import { useState, useEffect } from "react";
 
@@ -13,12 +12,12 @@ const navLinks = [
   { href: "/", label: "Home", icon: Home },
   { href: "/movies", label: "Movies", icon: Film },
   { href: "/tv", label: "TV Shows", icon: Tv },
+  { href: "/search", label: "Search", icon: Search },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -30,7 +29,6 @@ export function Navbar() {
 
   useEffect(() => {
     setMobileOpen(false);
-    setMobileSearchOpen(false);
   }, [pathname]);
 
   return (
@@ -68,20 +66,12 @@ export function Navbar() {
           })}
         </div>
 
-        <div className="flex-1 max-w-md mx-auto hidden sm:block">
-          <SearchBar />
-        </div>
-
         <div className="flex items-center gap-1.5 ml-auto shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="sm:hidden"
-            onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
-            aria-label="Search"
-          >
-            <Search className="h-5 w-5" />
-          </Button>
+          <Link href="/search" className="sm:hidden" aria-label="Search">
+            <Button variant="ghost" size="icon">
+              <Search className="h-5 w-5" />
+            </Button>
+          </Link>
           <UserMenu />
           <Button
             variant="ghost"
@@ -94,12 +84,6 @@ export function Navbar() {
           </Button>
         </div>
       </nav>
-
-      {mobileSearchOpen && (
-        <div className="sm:hidden px-4 pb-3 animate-slide-up">
-          <SearchBar />
-        </div>
-      )}
 
       {mobileOpen && (
         <div className="md:hidden border-t border-white/5 px-4 py-3 space-y-1 bg-background/95 backdrop-blur-xl animate-slide-up">

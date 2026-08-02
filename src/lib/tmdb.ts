@@ -295,6 +295,66 @@ export const tmdb = {
     tv: () => tmdbFetch<{ genres: TMDBGenre[] }>(`/genre/tv/list`),
   },
 
+  discover: {
+    movies: (params: {
+      page?: number;
+      genres?: number[];
+      year?: number;
+      fromYear?: number;
+      toYear?: number;
+      sortBy?: string;
+      minRating?: number;
+      maxRating?: number;
+      keywords?: string;
+      withRuntime?: { gte?: number; lte?: number };
+      includeAdult?: boolean;
+    } = {}) => {
+      const query: Record<string, string | number | boolean> = {
+        page: params.page ?? 1,
+        include_adult: params.includeAdult ?? false,
+        "vote_count.gte": 50,
+      };
+      if (params.genres?.length) query.with_genres = params.genres.join(",");
+      if (params.year) query.primary_release_year = params.year;
+      if (params.fromYear) query["primary_release_date.gte"] = `${params.fromYear}-01-01`;
+      if (params.toYear) query["primary_release_date.lte"] = `${params.toYear}-12-31`;
+      if (params.sortBy) query.sort_by = params.sortBy;
+      if (params.minRating) query["vote_average.gte"] = params.minRating;
+      if (params.maxRating) query["vote_average.lte"] = params.maxRating;
+      if (params.keywords) query.with_keywords = params.keywords;
+      if (params.withRuntime?.gte) query["with_runtime.gte"] = params.withRuntime.gte;
+      if (params.withRuntime?.lte) query["with_runtime.lte"] = params.withRuntime.lte;
+      return tmdbFetch<TMDBPageResponse<TMDBMovie>>(`/discover/movie`, query);
+    },
+    tv: (params: {
+      page?: number;
+      genres?: number[];
+      year?: number;
+      fromYear?: number;
+      toYear?: number;
+      sortBy?: string;
+      minRating?: number;
+      maxRating?: number;
+      keywords?: string;
+      includeAdult?: boolean;
+    } = {}) => {
+      const query: Record<string, string | number | boolean> = {
+        page: params.page ?? 1,
+        include_adult: params.includeAdult ?? false,
+        "vote_count.gte": 50,
+      };
+      if (params.genres?.length) query.with_genres = params.genres.join(",");
+      if (params.year) query.first_air_date_year = params.year;
+      if (params.fromYear) query["first_air_date.gte"] = `${params.fromYear}-01-01`;
+      if (params.toYear) query["first_air_date.lte"] = `${params.toYear}-12-31`;
+      if (params.sortBy) query.sort_by = params.sortBy;
+      if (params.minRating) query["vote_average.gte"] = params.minRating;
+      if (params.maxRating) query["vote_average.lte"] = params.maxRating;
+      if (params.keywords) query.with_keywords = params.keywords;
+      return tmdbFetch<TMDBPageResponse<TMDBTV>>(`/discover/tv`, query);
+    },
+  },
+
   normalize: normalizeMedia,
 
   async getHomeData() {
