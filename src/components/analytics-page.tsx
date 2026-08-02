@@ -226,23 +226,25 @@ export function AnalyticsPage() {
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-bold">Requests (Last 7 Days)</h2>
+            <span className="text-sm text-muted-foreground ml-auto">
+              {formatNumber(data.daily.reduce((acc, d) => acc + d.requests, 0))} total
+            </span>
           </div>
           <div className="flex items-end gap-2 h-48">
             {data.daily.map((day) => {
               const height = (day.requests / maxDailyRequests) * 100;
               return (
-                <div key={day.date} className="flex-1 flex flex-col items-center gap-2">
-                  <div className="w-full flex-1 flex items-end">
+                <div key={day.date} className="flex-1 flex flex-col items-center gap-1 h-full">
+                  <span className="text-[10px] text-muted-foreground font-medium shrink-0">
+                    {formatNumber(day.requests)}
+                  </span>
+                  <div className="w-full flex items-end justify-center h-full">
                     <div
-                      className="w-full rounded-t-lg bg-primary/80 hover:bg-primary transition-all relative group"
+                      className="w-full max-w-[60px] rounded-t-lg bg-primary/80 hover:bg-primary transition-all"
                       style={{ height: `${Math.max(height, 2)}%` }}
-                    >
-                      <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/80 text-white text-xs px-2 py-1 rounded whitespace-nowrap z-10">
-                        {formatNumber(day.requests)} requests
-                      </div>
-                    </div>
+                    />
                   </div>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground shrink-0">
                     {new Date(day.date).toLocaleDateString("en-US", { weekday: "short" })}
                   </span>
                 </div>

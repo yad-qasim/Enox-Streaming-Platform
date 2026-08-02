@@ -83,7 +83,7 @@ export function InfiniteGrid({ mediaType, title, initialItems, initialPage }: In
         ))}
         {loading &&
           Array.from({ length: 12 }).map((_, i) => (
-            <div key={`skeleton-${i}`} className="w-[180px] sm:w-[200px] shrink-0">
+            <div key={`skeleton-${i}`} className="w-[140px] sm:w-[180px] md:w-[200px] shrink-0">
               <div className="aspect-[2/3] rounded-2xl skeleton" />
               <div className="mt-2 h-4 w-3/4 rounded skeleton" />
               <div className="mt-1 h-3 w-1/2 rounded skeleton" />

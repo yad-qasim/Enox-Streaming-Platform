@@ -21,30 +21,14 @@ export async function GET() {
     const query = `{
       viewer {
         zones(filter: {zoneTag: "${zoneId}"}) {
-          httpRequests1dGroups(limit: ${limit}, filter: {date_geq: "${dateGeq}", date_leq: "${dateLeq}"}, orderBy: [date_ASC]) {
-            date
+          httpRequests1dGroups(limit: ${limit}, filter: {date_geq: "${dateGeq}", date_leq: "${dateLeq}"}) {
             sum {
-              requests
-              pageViews
-              bytes
-              cachedBytes
-              browserMap {
-                uaBrowserFamily
-                pageViews
-              }
-              responseStatusMap {
-                edgeResponseStatus
-                requests
-              }
-              countryMap {
-                clientCountryName
-                requests
-                threats
-              }
+              requests pageViews bytes cachedBytes
+              browserMap { uaBrowserFamily pageViews }
+              responseStatusMap { edgeResponseStatus requests }
+              countryMap { clientCountryName requests threats }
             }
-            uniq {
-              uniques
-            }
+            uniq { uniques }
           }
         }
       }
@@ -57,28 +41,41 @@ export async function GET() {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ query }),
-      next: { revalidate: 60 },
+      cache: "no-store",
     });
 
     if (!res.ok) return null;
     const data = await res.json();
+    if (data.errors) return null;
     const zones = data?.data?.viewer?.zones;
     if (!zones || zones.length === 0) return null;
     return zones[0].httpRequests1dGroups || [];
   }
 
   try {
-    const [todayData, yesterdayData, weeklyData, monthlyData] = await Promise.all([
+    const dayQueries = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now.getTime() - (6 - i) * 86400000).toISOString().split("T")[0];
+      return cfQuery(d, d, 1);
+    });
+
+    const allResults = await Promise.all([
       cfQuery(today, today, 1),
       cfQuery(yesterday, yesterday, 1),
-      cfQuery(sevenDaysAgo, today, 7),
+      ...dayQueries,
       cfQuery(thirtyDaysAgo, today, 30),
     ]);
 
-    const todayAgg = todayData[0] || null;
-    const yesterdayAgg = yesterdayData[0] || null;
+    const todayData = allResults[0];
+    const yesterdayData = allResults[1];
+    const dailyQueries = allResults.slice(2, 9);
+    const monthlyData = allResults[9];
 
-    const monthlyAgg = monthlyData.reduce(
+    const todayAgg = (todayData && todayData[0]) || null;
+    const yesterdayAgg = (yesterdayData && yesterdayData[0]) || null;
+    const weekly = dailyQueries.map((d) => (d && d[0]) || null).filter(Boolean);
+    const monthly = monthlyData || [];
+
+    const monthlyAgg = monthly.reduce(
       (acc: { requests: number; pageViews: number; uniques: number; bytes: number; cachedBytes: number }, g: { sum: { requests: number; pageViews: number; bytes: number; cachedBytes: number }; uniq: { uniques: number } }) => ({
         requests: acc.requests + (g.sum?.requests || 0),
         pageViews: acc.pageViews + (g.sum?.pageViews || 0),
@@ -93,7 +90,7 @@ export async function GET() {
     const countryMap = new Map<string, { requests: number; threats: number }>();
     const browserMap = new Map<string, number>();
 
-    weeklyData.forEach((g: { sum: { responseStatusMap?: { edgeResponseStatus: number; requests: number }[]; countryMap?: { clientCountryName: string; requests: number; threats: number }[]; browserMap?: { uaBrowserFamily: string; pageViews: number }[] } }) => {
+    weekly.forEach((g: { sum: { responseStatusMap?: { edgeResponseStatus: number; requests: number }[]; countryMap?: { clientCountryName: string; requests: number; threats: number }[]; browserMap?: { uaBrowserFamily: string; pageViews: number }[] } }) => {
       g.sum?.responseStatusMap?.forEach((s) => {
         statusMap.set(s.edgeResponseStatus, (statusMap.get(s.edgeResponseStatus) || 0) + s.requests);
       });
@@ -123,14 +120,17 @@ export async function GET() {
       .sort((a, b) => b[1] - a[1])
       .map(([status, requests]) => ({ status, requests }));
 
-    const daily = weeklyData.map((g: { date: string; sum: { requests: number; pageViews: number; bytes: number; cachedBytes: number }; uniq: { uniques: number } }) => ({
-      date: g.date,
-      requests: g.sum?.requests || 0,
-      pageViews: g.sum?.pageViews || 0,
-      uniques: g.uniq?.uniques || 0,
-      bytes: g.sum?.bytes || 0,
-      cachedBytes: g.sum?.cachedBytes || 0,
-    }));
+    const daily = weekly.map((g: { sum: { requests: number; pageViews: number; bytes: number; cachedBytes: number }; uniq: { uniques: number } }, i: number) => {
+      const d = new Date(now.getTime() - (6 - i) * 86400000);
+      return {
+        date: d.toISOString().split("T")[0],
+        requests: g.sum?.requests || 0,
+        pageViews: g.sum?.pageViews || 0,
+        uniques: g.uniq?.uniques || 0,
+        bytes: g.sum?.bytes || 0,
+        cachedBytes: g.sum?.cachedBytes || 0,
+      };
+    });
 
     return NextResponse.json({
       configured: true,
@@ -153,7 +153,8 @@ export async function GET() {
       topBrowsers,
       statusBreakdown,
     });
-  } catch {
-    return NextResponse.json({ error: "Failed to fetch analytics" }, { status: 500 });
+  } catch (err) {
+    console.error("Analytics error:", err);
+    return NextResponse.json({ error: "Failed to fetch analytics", detail: String(err) }, { status: 500 });
   }
 }

@@ -192,7 +192,7 @@ export function SearchPage() {
               key={opt.value}
               onClick={() => { setType(opt.value); setSelectedGenres([]); setPage(1); }}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all border",
+                "flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border",
                 type === opt.value
                   ? "bg-primary/15 border-primary/40 text-primary"
                   : "bg-white/5 border-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
@@ -221,17 +221,17 @@ export function SearchPage() {
 
         {/* Advanced filters panel */}
         {showFilters && (
-          <div className="rounded-2xl border border-border glass p-5 mb-6 space-y-5 animate-slide-up">
+          <div className="rounded-2xl border border-border glass p-3 sm:p-5 mb-6 space-y-4 sm:space-y-5 animate-slide-up">
             {/* Genres */}
             <div>
-              <p className="text-sm font-semibold mb-3">Genres</p>
-              <div className="flex flex-wrap gap-2">
+              <p className="text-xs sm:text-sm font-semibold mb-2 sm:mb-3">Genres</p>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {availableGenres.map((genre) => (
                   <button
                     key={genre.id}
                     onClick={() => toggleGenre(genre.id)}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-medium transition-all border",
+                      "px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-all border",
                       selectedGenres.includes(genre.id)
                         ? "bg-primary border-primary text-primary-foreground"
                         : "bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10 hover:text-foreground"
@@ -245,14 +245,14 @@ export function SearchPage() {
 
             {/* Sort */}
             <div>
-              <p className="text-sm font-semibold mb-3">Sort By</p>
-              <div className="flex flex-wrap gap-2">
+              <p className="text-xs sm:text-sm font-semibold mb-2 sm:mb-3">Sort By</p>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {SORT_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
                     onClick={() => { setSortBy(opt.value); setPage(1); }}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-medium transition-all border",
+                      "px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-all border",
                       sortBy === opt.value
                         ? "bg-primary border-primary text-primary-foreground"
                         : "bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10 hover:text-foreground"
@@ -266,14 +266,14 @@ export function SearchPage() {
 
             {/* Rating */}
             <div>
-              <p className="text-sm font-semibold mb-3">Minimum Rating</p>
-              <div className="flex flex-wrap gap-2">
+              <p className="text-xs sm:text-sm font-semibold mb-2 sm:mb-3">Minimum Rating</p>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {RATING_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
                     onClick={() => { setMinRating(opt.value); setPage(1); }}
                     className={cn(
-                      "flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all border",
+                      "flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-all border",
                       minRating === opt.value
                         ? "bg-primary border-primary text-primary-foreground"
                         : "bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10 hover:text-foreground"
@@ -288,12 +288,12 @@ export function SearchPage() {
 
             {/* Year range */}
             <div>
-              <p className="text-sm font-semibold mb-3">Release Year Range</p>
-              <div className="flex items-center gap-3">
+              <p className="text-xs sm:text-sm font-semibold mb-2 sm:mb-3">Release Year Range</p>
+              <div className="flex items-center gap-2 sm:gap-3">
                 <select
                   value={fromYear ?? ""}
                   onChange={(e) => { setFromYear(e.target.value ? Number(e.target.value) : undefined); setPage(1); }}
-                  className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-foreground outline-none focus:border-primary/40"
+                  className="bg-white/5 border border-white/10 rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm text-foreground outline-none focus:border-primary/40"
                 >
                   <option value="">From</option>
                   {Array.from({ length: CURRENT_YEAR - 1900 + 1 }, (_, i) => CURRENT_YEAR - i).map((y) => (
@@ -304,7 +304,7 @@ export function SearchPage() {
                 <select
                   value={toYear ?? ""}
                   onChange={(e) => { setToYear(e.target.value ? Number(e.target.value) : undefined); setPage(1); }}
-                  className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-foreground outline-none focus:border-primary/40"
+                  className="bg-white/5 border border-white/10 rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm text-foreground outline-none focus:border-primary/40"
                 >
                   <option value="">To</option>
                   {Array.from({ length: CURRENT_YEAR - 1900 + 1 }, (_, i) => CURRENT_YEAR - i).map((y) => (
@@ -369,7 +369,7 @@ export function SearchPage() {
         {loading ? (
           <div className="flex flex-wrap gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="w-[180px] sm:w-[200px] shrink-0">
+              <div key={i} className="w-[140px] sm:w-[180px] md:w-[200px] shrink-0">
                 <div className="aspect-[2/3] rounded-2xl skeleton" />
                 <div className="mt-2 h-4 w-3/4 rounded skeleton" />
                 <div className="mt-1 h-3 w-1/2 rounded skeleton" />

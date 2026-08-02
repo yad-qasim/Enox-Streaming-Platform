@@ -38,7 +38,7 @@ export function MediaCard({
     <Link
       href={href}
       className={cn(
-        "group relative block w-[180px] shrink-0 sm:w-[200px] card-hover",
+        "group relative block w-[140px] shrink-0 sm:w-[180px] md:w-[200px] card-hover",
         className
       )}
     >
@@ -48,7 +48,7 @@ export function MediaCard({
             src={poster}
             alt={title}
             fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 200px"
+            sizes="(max-width: 640px) 45vw, (max-width: 768px) 25vw, 200px"
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             priority={priority}
           />
@@ -100,7 +100,7 @@ export function MediaCard({
 
 export function MediaCardSkeleton() {
   return (
-    <div className="w-[180px] sm:w-[200px] shrink-0">
+    <div className="w-[140px] sm:w-[180px] md:w-[200px] shrink-0">
       <div className="aspect-[2/3] rounded-2xl skeleton" />
       <div className="mt-2 h-4 w-3/4 rounded skeleton" />
       <div className="mt-1 h-3 w-1/2 rounded skeleton" />
