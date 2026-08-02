@@ -17,16 +17,16 @@ export async function GET(request: NextRequest) {
     if (query && (!type || type === "all")) {
       const data = await tmdb.search.multi(query, page);
       const results = (data.results || [])
-        .filter((item: { media_type: string }) => item.media_type === "movie" || item.media_type === "tv")
-        .map((item: Record<string, unknown> & { id: number; media_type: string }) => ({
+        .filter((item) => item.media_type === "movie" || item.media_type === "tv")
+        .map((item) => ({
           id: item.id,
           mediaType: item.media_type,
           title: (item.media_type === "tv" ? item.name : item.title) as string,
-          poster_path: (item.poster_path as string | null) ?? null,
-          release_date: (item.release_date as string) ?? null,
-          first_air_date: (item.first_air_date as string) ?? null,
-          vote_average: (item.vote_average as number) ?? 0,
-          overview: (item.overview as string) ?? "",
+          poster_path: item.poster_path ?? null,
+          release_date: item.release_date ?? null,
+          first_air_date: item.first_air_date ?? null,
+          vote_average: item.vote_average ?? 0,
+          overview: item.overview ?? "",
         }));
       return NextResponse.json({ page: data.page, totalPages: data.total_pages, results });
     }
