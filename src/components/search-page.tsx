@@ -212,7 +212,7 @@ export function SearchPage() {
             <SlidersHorizontal className="h-4 w-4" />
             Filters
             {activeFilterCount > 0 && (
-              <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+              <Badge className="ml-1 h-5 px-1.5 text-xs bg-white/10 text-foreground">
                 {activeFilterCount}
               </Badge>
             )}
@@ -338,26 +338,26 @@ export function SearchPage() {
               const genre = availableGenres.find((g) => g.id === id);
               if (!genre) return null;
               return (
-                <Badge key={id} variant="secondary" className="gap-1">
+                <Badge key={id} className="gap-1 bg-white/10 text-foreground">
                   {genre.name}
                   <button onClick={() => toggleGenre(id)}><X className="h-3 w-3" /></button>
                 </Badge>
               );
             })}
             {minRating > 0 && (
-              <Badge variant="secondary" className="gap-1">
+              <Badge className="gap-1 bg-white/10 text-foreground">
                 {minRating}+ Stars
                 <button onClick={() => setMinRating(0)}><X className="h-3 w-3" /></button>
               </Badge>
             )}
             {fromYear && (
-              <Badge variant="secondary" className="gap-1">
+              <Badge className="gap-1 bg-white/10 text-foreground">
                 From {fromYear}
                 <button onClick={() => setFromYear(undefined)}><X className="h-3 w-3" /></button>
               </Badge>
             )}
             {toYear && (
-              <Badge variant="secondary" className="gap-1">
+              <Badge className="gap-1 bg-white/10 text-foreground">
                 To {toYear}
                 <button onClick={() => setToYear(undefined)}><X className="h-3 w-3" /></button>
               </Badge>
