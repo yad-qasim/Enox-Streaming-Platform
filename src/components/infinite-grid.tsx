@@ -66,9 +66,9 @@ export function InfiniteGrid({ mediaType, title, initialItems, initialPage }: In
   }, [loadMore]);
 
   return (
-    <section>
-      <h2 className="text-xl font-bold mb-4">{title}</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6 sm:gap-8">
+    <section className="px-4 sm:px-6 lg:px-8">
+      <h2 className="text-lg sm:text-xl font-bold tracking-tight mb-4">{title}</h2>
+      <div className="flex flex-wrap gap-4 justify-center">
         {items.map((item, i) => (
           <MediaCard
             key={`${item.id}-${i}`}
@@ -83,7 +83,7 @@ export function InfiniteGrid({ mediaType, title, initialItems, initialPage }: In
         ))}
         {loading &&
           Array.from({ length: 12 }).map((_, i) => (
-            <div key={`skeleton-${i}`}>
+            <div key={`skeleton-${i}`} className="w-[180px] sm:w-[200px] shrink-0">
               <div className="aspect-[2/3] rounded-2xl skeleton" />
               <div className="mt-2 h-4 w-3/4 rounded skeleton" />
               <div className="mt-1 h-3 w-1/2 rounded skeleton" />

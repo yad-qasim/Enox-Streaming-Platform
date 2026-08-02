@@ -104,21 +104,19 @@ export default async function TVPage() {
         ))}
       </Carousel>
 
-      <div className="px-4 sm:px-6 lg:px-8">
-        <InfiniteGrid
-          title="More TV Shows"
-          mediaType="tv"
-          initialItems={moreTV.results.map((s) => ({
-            id: s.id,
-            title: s.name,
-            poster_path: s.poster_path,
-            first_air_date: s.first_air_date,
-            vote_average: s.vote_average,
-            overview: s.overview,
-          }))}
-          initialPage={3}
-        />
-      </div>
+      <InfiniteGrid
+        title="More TV Shows"
+        mediaType="tv"
+        initialItems={moreTV.results.map((s) => ({
+          id: s.id,
+          title: s.name,
+          poster_path: s.poster_path,
+          first_air_date: s.first_air_date,
+          vote_average: s.vote_average,
+          overview: s.overview,
+        }))}
+        initialPage={3}
+      />
     </div>
   );
 }

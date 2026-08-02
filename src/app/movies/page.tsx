@@ -104,21 +104,19 @@ export default async function MoviesPage() {
         ))}
       </Carousel>
 
-      <div className="px-4 sm:px-6 lg:px-8">
-        <InfiniteGrid
-          title="More Movies"
-          mediaType="movie"
-          initialItems={moreMovies.results.map((m) => ({
-            id: m.id,
-            title: m.title,
-            poster_path: m.poster_path,
-            release_date: m.release_date,
-            vote_average: m.vote_average,
-            overview: m.overview,
-          }))}
-          initialPage={3}
-        />
-      </div>
+      <InfiniteGrid
+        title="More Movies"
+        mediaType="movie"
+        initialItems={moreMovies.results.map((m) => ({
+          id: m.id,
+          title: m.title,
+          poster_path: m.poster_path,
+          release_date: m.release_date,
+          vote_average: m.vote_average,
+          overview: m.overview,
+        }))}
+        initialPage={3}
+      />
     </div>
   );
 }

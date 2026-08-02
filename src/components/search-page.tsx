@@ -315,12 +315,19 @@ export function SearchPage() {
             </div>
 
             {/* Clear filters */}
-            {activeFilterCount > 0 && (
-              <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-2">
-                <X className="h-3 w-3" />
-                Clear all filters
+            {/* Actions */}
+            <div className="flex items-center justify-between pt-2 border-t border-white/5">
+              {activeFilterCount > 0 ? (
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-2">
+                  <X className="h-3 w-3" />
+                  Clear all filters
+                </Button>
+              ) : <span />}
+              <Button variant="ghost" size="sm" onClick={() => setShowFilters(false)} className="gap-2">
+                <X className="h-4 w-4" />
+                Close
               </Button>
-            )}
+            </div>
           </div>
         )}
 
@@ -360,9 +367,9 @@ export function SearchPage() {
 
         {/* Results */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6 sm:gap-8">
+          <div className="flex flex-wrap gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i}>
+              <div key={i} className="w-[180px] sm:w-[200px] shrink-0">
                 <div className="aspect-[2/3] rounded-2xl skeleton" />
                 <div className="mt-2 h-4 w-3/4 rounded skeleton" />
                 <div className="mt-1 h-3 w-1/2 rounded skeleton" />
@@ -375,7 +382,7 @@ export function SearchPage() {
               {results.length} {results.length === 1 ? "result" : "results"}
               {query && ` for "${query}"`}
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6 sm:gap-8">
+            <div className="flex flex-wrap gap-4 justify-center">
               {results.map((item, i) => (
                 <MediaCard
                   key={`${item.mediaType}-${item.id}-${i}`}
