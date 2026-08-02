@@ -14,81 +14,20 @@ export async function GET() {
   const now = new Date();
   const today = now.toISOString().split("T")[0];
   const yesterday = new Date(now.getTime() - 86400000).toISOString().split("T")[0];
-  const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000).toISOString().split("T")[0];
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400000).toISOString().split("T")[0];
+  const sevenDaysAgo = new Date(now.getTime() - 6 * 86400000).toISOString().split("T")[0];
+  const thirtyDaysAgo = new Date(now.getTime() - 29 * 86400000).toISOString().split("T")[0];
 
-  const query = `
-    query {
+  async function cfQuery(dateGeq: string, dateLeq: string, limit: number) {
+    const query = `{
       viewer {
-        zones(filter: { zoneTag: "${zoneId}" }) {
-          httpRequests1dGroups(
-            limit: 1
-            filter: { date_geq: "${today}", date_leq: "${today}" }
-          ) {
-            sum {
-              requests
-              pageViews
-              bytes
-              cachedBytes
-              requests
-            }
-            uniq {
-              uniques
-            }
-          }
-
-          httpRequests1dGroups(
-            limit: 1
-            filter: { date_geq: "${yesterday}", date_leq: "${yesterday}" }
-          ) {
-            sum {
-              requests
-              pageViews
-              bytes
-            }
-            uniq {
-              uniques
-            }
-          }
-
-          httpRequests1dGroups(
-            limit: 7
-            filter: { date_geq: "${sevenDaysAgo}", date_leq: "${today}" }
-            orderBy: [date_ASC]
-          ) {
+        zones(filter: {zoneTag: "${zoneId}"}) {
+          httpRequests1dGroups(limit: ${limit}, filter: {date_geq: "${dateGeq}", date_leq: "${dateLeq}"}, orderBy: [date_ASC]) {
             date
             sum {
               requests
               pageViews
               bytes
               cachedBytes
-            }
-            uniq {
-              uniques
-            }
-          }
-
-          httpRequests1dGroups(
-            limit: 30
-            filter: { date_geq: "${thirtyDaysAgo}", date_leq: "${today}" }
-          ) {
-            sum {
-              requests
-              pageViews
-              bytes
-              cachedBytes
-            }
-            uniq {
-              uniques
-            }
-          }
-
-          httpRequests1dGroups(
-            limit: 100
-            filter: { date_geq: "${sevenDaysAgo}", date_leq: "${today}" }
-          ) {
-            sum {
-              requests
               browserMap {
                 uaBrowserFamily
                 pageViews
@@ -103,13 +42,14 @@ export async function GET() {
                 threats
               }
             }
+            uniq {
+              uniques
+            }
           }
         }
       }
-    }
-  `;
+    }`;
 
-  try {
     const res = await fetch("https://api.cloudflare.com/client/v4/graphql", {
       method: "POST",
       headers: {
@@ -120,27 +60,25 @@ export async function GET() {
       next: { revalidate: 60 },
     });
 
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: "Cloudflare API error", status: res.status },
-        { status: 502 }
-      );
-    }
-
+    if (!res.ok) return null;
     const data = await res.json();
     const zones = data?.data?.viewer?.zones;
+    if (!zones || zones.length === 0) return null;
+    return zones[0].httpRequests1dGroups || [];
+  }
 
-    if (!zones || zones.length === 0) {
-      return NextResponse.json({ error: "No zone data found" }, { status: 404 });
-    }
+  try {
+    const [todayData, yesterdayData, weeklyData, monthlyData] = await Promise.all([
+      cfQuery(today, today, 1),
+      cfQuery(yesterday, yesterday, 1),
+      cfQuery(sevenDaysAgo, today, 7),
+      cfQuery(thirtyDaysAgo, today, 30),
+    ]);
 
-    const zone = zones[0];
-    const groups = zone.httpRequests1dGroups;
+    const todayAgg = todayData[0] || null;
+    const yesterdayAgg = yesterdayData[0] || null;
 
-    const todayData = groups[0] || null;
-    const yesterdayData = groups[1] || null;
-    const weeklyData = groups.slice(2, 9);
-    const monthlyAgg = groups.slice(9).reduce(
+    const monthlyAgg = monthlyData.reduce(
       (acc: { requests: number; pageViews: number; uniques: number; bytes: number; cachedBytes: number }, g: { sum: { requests: number; pageViews: number; bytes: number; cachedBytes: number }; uniq: { uniques: number } }) => ({
         requests: acc.requests + (g.sum?.requests || 0),
         pageViews: acc.pageViews + (g.sum?.pageViews || 0),
@@ -155,7 +93,7 @@ export async function GET() {
     const countryMap = new Map<string, { requests: number; threats: number }>();
     const browserMap = new Map<string, number>();
 
-    groups.slice(9).forEach((g: { sum: { responseStatusMap?: { edgeResponseStatus: number; requests: number }[]; countryMap?: { clientCountryName: string; requests: number; threats: number }[]; browserMap?: { uaBrowserFamily: string; pageViews: number }[] } }) => {
+    weeklyData.forEach((g: { sum: { responseStatusMap?: { edgeResponseStatus: number; requests: number }[]; countryMap?: { clientCountryName: string; requests: number; threats: number }[]; browserMap?: { uaBrowserFamily: string; pageViews: number }[] } }) => {
       g.sum?.responseStatusMap?.forEach((s) => {
         statusMap.set(s.edgeResponseStatus, (statusMap.get(s.edgeResponseStatus) || 0) + s.requests);
       });
@@ -185,7 +123,7 @@ export async function GET() {
       .sort((a, b) => b[1] - a[1])
       .map(([status, requests]) => ({ status, requests }));
 
-    const dailyData = weeklyData.map((g: { date: string; sum: { requests: number; pageViews: number; bytes: number; cachedBytes: number }; uniq: { uniques: number } }) => ({
+    const daily = weeklyData.map((g: { date: string; sum: { requests: number; pageViews: number; bytes: number; cachedBytes: number }; uniq: { uniques: number } }) => ({
       date: g.date,
       requests: g.sum?.requests || 0,
       pageViews: g.sum?.pageViews || 0,
@@ -197,20 +135,20 @@ export async function GET() {
     return NextResponse.json({
       configured: true,
       today: {
-        requests: todayData?.sum?.requests || 0,
-        pageViews: todayData?.sum?.pageViews || 0,
-        uniques: todayData?.uniq?.uniques || 0,
-        bytes: todayData?.sum?.bytes || 0,
-        cachedBytes: todayData?.sum?.cachedBytes || 0,
+        requests: todayAgg?.sum?.requests || 0,
+        pageViews: todayAgg?.sum?.pageViews || 0,
+        uniques: todayAgg?.uniq?.uniques || 0,
+        bytes: todayAgg?.sum?.bytes || 0,
+        cachedBytes: todayAgg?.sum?.cachedBytes || 0,
       },
       yesterday: {
-        requests: yesterdayData?.sum?.requests || 0,
-        pageViews: yesterdayData?.sum?.pageViews || 0,
-        uniques: yesterdayData?.uniq?.uniques || 0,
-        bytes: yesterdayData?.sum?.bytes || 0,
+        requests: yesterdayAgg?.sum?.requests || 0,
+        pageViews: yesterdayAgg?.sum?.pageViews || 0,
+        uniques: yesterdayAgg?.uniq?.uniques || 0,
+        bytes: yesterdayAgg?.sum?.bytes || 0,
       },
       monthly: monthlyAgg,
-      daily: dailyData,
+      daily,
       topCountries,
       topBrowsers,
       statusBreakdown,
