@@ -132,13 +132,11 @@ export function EpisodeHeatmap({ tvId, seasons }: EpisodeHeatmapProps) {
                   onMouseLeave={() => setHoveredEp(null)}
                 >
                   <div
-                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-md border flex flex-col items-center justify-center transition-all hover:scale-125 hover:z-10 hover:ring-2 hover:ring-white/50 ${colorClass}`}
+                    className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-md border flex items-center justify-center text-[9px] sm:text-[10px] font-bold transition-all hover:scale-125 hover:z-10 hover:ring-2 hover:ring-white/50 ${colorClass}`}
                     title={`S${ep.season_number}E${ep.episode_number} — ${ep.name} (${ep.vote_average > 0 ? ep.vote_average.toFixed(1) : "N/A"})`}
                   >
-                    <span className="text-[7px] sm:text-[8px] font-medium opacity-70 leading-none">E{ep.episode_number}</span>
-                    <span className="text-[9px] sm:text-[10px] font-bold leading-none">
-                      {ep.vote_count > 0 && ep.vote_average > 0 ? ep.vote_average.toFixed(1) : "–"}
-                    </span>
+                    <span className="absolute top-0 left-0.5 text-[7px] font-medium opacity-60 leading-none">{ep.episode_number}</span>
+                    {ep.vote_count > 0 && ep.vote_average > 0 ? ep.vote_average.toFixed(1) : "–"}
                   </div>
                   {hasFillerBadge && (
                     <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-400 border border-amber-300" title={classification.label} />
