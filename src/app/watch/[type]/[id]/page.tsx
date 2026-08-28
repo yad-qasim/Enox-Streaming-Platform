@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { tmdb, tmdbImage, type TMDBEpisode } from "@/lib/tmdb";
+import { tmdb, tmdbImage, type TMDBEpisode, type TMDBSeason } from "@/lib/tmdb";
 import { VideoPlayer } from "@/components/video-player";
+import { WatchEpisodeNavigator } from "@/components/watch-episode-navigator";
 import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
+import { EpisodeBadge } from "@/components/episode-badge";
 import { getPlayerSources } from "@/server/player/provider";
 import { playerConfig } from "@/lib/env";
 import { ChevronLeft } from "lucide-react";
@@ -37,12 +39,16 @@ export default async function WatchPage({ params }: PageProps) {
   let recommendations: React.ReactNode = null;
   let seasonEpisodes: React.ReactNode = null;
   let backdropPath: string | null = null;
+  let movieRuntime: number | undefined;
+  let tvSeasons: TMDBSeason[] | null = null;
+  let episodeRuntime: number | undefined;
 
   try {
     if (mediaType === "movie") {
       const movie = await tmdb.movies.details(tmdbId);
       title = movie.title;
       backdropPath = movie.backdrop_path;
+      movieRuntime = movie.runtime;
       const recs = (movie as never as { recommendations?: { results: typeof movie[] } }).recommendations;
       if (recs?.results?.length) {
         recommendations = (
@@ -65,6 +71,7 @@ export default async function WatchPage({ params }: PageProps) {
       const show = await tmdb.tv.details(tmdbId);
       title = show.name;
       backdropPath = show.backdrop_path;
+      tvSeasons = show.seasons ?? [];
 
       if (seasonNum) {
         try {
@@ -92,8 +99,9 @@ export default async function WatchPage({ params }: PageProps) {
                           </div>
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                        <div className="absolute bottom-2 left-2 right-2">
+                        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
                           <span className="text-xs font-bold text-white">Episode {ep.episode_number}</span>
+                          <EpisodeBadge episode={ep} />
                         </div>
                         {isCurrent && (
                           <div className="absolute top-2 right-2 bg-primary text-primary-foreground text-xs font-bold px-2 py-0.5 rounded-full">
@@ -165,6 +173,7 @@ export default async function WatchPage({ params }: PageProps) {
           posterUrl={backdropPath ? tmdbImage.backdrop(backdropPath, "original") ?? undefined : undefined}
           prevHref={hasPrev ? `/watch/tv/${tmdbId}/${seasonNum}/${episodeNum! - 1}` : undefined}
           nextHref={hasNext ? `/watch/tv/${tmdbId}/${seasonNum}/${(episodeNum ?? 1) + 1}` : undefined}
+          episodeRuntime={mediaType === "movie" ? movieRuntime : episodeRuntime}
         />
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -179,6 +188,14 @@ export default async function WatchPage({ params }: PageProps) {
         </div>
 
         {seasonEpisodes}
+        {mediaType === "tv" && tvSeasons && tvSeasons.length > 0 && seasonNum && episodeNum && (
+          <WatchEpisodeNavigator
+            tvId={tmdbId}
+            seasons={tvSeasons}
+            currentSeason={seasonNum}
+            currentEpisode={episodeNum}
+          />
+        )}
         {recommendations}
       </div>
     </div>

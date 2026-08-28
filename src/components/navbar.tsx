@@ -6,6 +6,7 @@ import { Home, Film, Tv, Menu, X, Search, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useState, useEffect } from "react";
 
 const navLinks = [
@@ -73,6 +74,7 @@ export function Navbar() {
               <Search className="h-5 w-5" />
             </Button>
           </Link>
+          <ThemeToggle />
           <UserMenu />
           <Button
             variant="ghost"

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { tmdb, tmdbImage, type TMDBEpisode } from "@/lib/tmdb";
+import { tmdb, tmdbImage, type TMDBEpisode, type TMDBSeason } from "@/lib/tmdb";
 import { VideoPlayer } from "@/components/video-player";
+import { WatchEpisodeNavigator } from "@/components/watch-episode-navigator";
 import { Carousel } from "@/components/carousel";
+import { MediaCard } from "@/components/media-card";
 import { getPlayerSources } from "@/server/player/provider";
 import { playerConfig } from "@/lib/env";
 import { ChevronLeft } from "lucide-react";
@@ -19,59 +21,41 @@ export default async function WatchTVEpisodePage({ params }: PageProps) {
 
   let title = "TV Show";
   let backdropPath: string | null = null;
-  let seasonEpisodes: React.ReactNode = null;
+  let episodeRuntime: number | undefined;
+  let seasons: TMDBSeason[] | null = null;
+  let recommendations: React.ReactNode = null;
 
   try {
     const show = await tmdb.tv.details(tmdbId);
     title = show.name;
     backdropPath = show.backdrop_path;
+    seasons = show.seasons ?? [];
 
+    let currentEpisodeRuntime: number | undefined;
     try {
       const seasonData = await tmdb.tv.season(tmdbId, seasonNum);
       const episodes: TMDBEpisode[] = seasonData.episodes || [];
-      if (episodes.length > 0) {
-        seasonEpisodes = (
-          <Carousel title={`Season ${seasonNum} Episodes`}>
-            {episodes.map((ep) => {
-              const isCurrent = ep.episode_number === episodeNum;
-              const still = tmdbImage.still(ep.still_path, "w300");
-              return (
-                <Link
-                  key={ep.id}
-                  href={`/watch/tv/${tmdbId}/${seasonNum}/${ep.episode_number}`}
-                  className={`w-[200px] sm:w-[220px] shrink-0 group`}
-                >
-                  <div className={`relative aspect-video rounded-xl overflow-hidden border transition-all ${isCurrent ? "border-primary ring-2 ring-primary/30" : "border-border group-hover:border-primary/40"}`}>
-                    {still ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={still} alt={ep.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center bg-muted">
-                        <span className="text-3xl text-muted-foreground">E{ep.episode_number}</span>
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                    <div className="absolute bottom-2 left-2 right-2">
-                      <span className="text-xs font-bold text-white">Episode {ep.episode_number}</span>
-                    </div>
-                    {isCurrent && (
-                      <div className="absolute top-2 right-2 bg-primary text-primary-foreground text-xs font-bold px-2 py-0.5 rounded-full">
-                        Now Playing
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-sm font-medium line-clamp-1 mt-2 group-hover:text-primary transition-colors">{ep.name}</p>
-                  {ep.air_date && (
-                    <p className="text-xs text-muted-foreground mt-0.5">{ep.air_date}</p>
-                  )}
-                </Link>
-              );
-            })}
-          </Carousel>
-        );
-      }
-    } catch {
-      // Continue without episode list
+      const currentEp = episodes.find((e) => e.episode_number === episodeNum);
+      if (currentEp?.runtime) episodeRuntime = currentEp.runtime;
+    } catch {}
+
+    const recs = (show as never as { recommendations?: { results: typeof show[] } }).recommendations;
+    if (recs?.results?.length) {
+      recommendations = (
+        <Carousel title="You Might Also Like">
+          {recs.results.slice(0, 20).map((rec) => (
+            <MediaCard
+              key={rec.id}
+              id={rec.id}
+              mediaType="tv"
+              title={rec.name}
+              posterPath={rec.poster_path}
+              releaseDate={rec.first_air_date}
+              voteAverage={rec.vote_average}
+            />
+          ))}
+        </Carousel>
+      );
     }
   } catch {
     notFound();
@@ -103,6 +87,7 @@ export default async function WatchTVEpisodePage({ params }: PageProps) {
           posterUrl={backdropPath ? tmdbImage.backdrop(backdropPath, "original") ?? undefined : undefined}
           prevHref={hasPrev ? `/watch/tv/${tmdbId}/${seasonNum}/${episodeNum - 1}` : undefined}
           nextHref={hasNext ? `/watch/tv/${tmdbId}/${seasonNum}/${episodeNum + 1}` : undefined}
+          episodeRuntime={episodeRuntime}
         />
 
         <div>
@@ -112,7 +97,16 @@ export default async function WatchTVEpisodePage({ params }: PageProps) {
           </p>
         </div>
 
-        {seasonEpisodes}
+        {seasons && Array.isArray(seasons) && seasons.length > 0 && (
+          <WatchEpisodeNavigator
+            tvId={tmdbId}
+            seasons={seasons as never}
+            currentSeason={seasonNum}
+            currentEpisode={episodeNum}
+          />
+        )}
+
+        {recommendations}
       </div>
     </div>
   );

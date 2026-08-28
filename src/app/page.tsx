@@ -2,6 +2,10 @@ import { tmdb } from "@/lib/tmdb";
 import { Hero } from "@/components/hero";
 import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
+import { ContinueWatchingSection } from "@/components/continue-watching";
+import { TrendingSection } from "@/components/trending-section";
+import { PersonalizedRecommendations } from "@/components/personalized-recommendations";
+import { UpcomingEpisodes } from "@/components/upcoming-episodes";
 import { auth } from "@/lib/auth";
 import { ContinueWatching } from "@/lib/models";
 import { connectDB } from "@/lib/db";
@@ -56,8 +60,14 @@ export default async function HomePage() {
           </Carousel>
         )}
 
-        <Carousel title="Trending Movies">
-          {homeData.trendingMovies.map((movie, i) => (
+        {!session?.user?.id && <ContinueWatchingSection />}
+
+        <TrendingSection />
+
+        <PersonalizedRecommendations />
+
+        <Carousel title="Popular Movies">
+          {homeData.popularMovies.map((movie) => (
             <MediaCard
               key={movie.id}
               id={movie.id}
@@ -67,7 +77,6 @@ export default async function HomePage() {
               releaseDate={movie.release_date}
               voteAverage={movie.vote_average}
               overview={movie.overview}
-              priority={i < 5}
             />
           ))}
         </Carousel>
@@ -84,21 +93,6 @@ export default async function HomePage() {
               voteAverage={show.vote_average}
               overview={show.overview}
               priority={i < 5}
-            />
-          ))}
-        </Carousel>
-
-        <Carousel title="Popular Movies">
-          {homeData.popularMovies.map((movie) => (
-            <MediaCard
-              key={movie.id}
-              id={movie.id}
-              mediaType="movie"
-              title={movie.title}
-              posterPath={movie.poster_path}
-              releaseDate={movie.release_date}
-              voteAverage={movie.vote_average}
-              overview={movie.overview}
             />
           ))}
         </Carousel>
@@ -177,6 +171,8 @@ export default async function HomePage() {
             />
           ))}
         </Carousel>
+
+        <UpcomingEpisodes />
       </div>
     </div>
   );

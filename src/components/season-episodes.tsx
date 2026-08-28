@@ -8,6 +8,7 @@ import { tmdb, type TMDBSeason } from "@/lib/tmdb";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatRuntime } from "@/lib/utils";
+import { EpisodeBadge } from "@/components/episode-badge";
 
 interface SeasonEpisodesProps {
   tvId: number;
@@ -96,6 +97,7 @@ export function SeasonEpisodes({ tvId, seasons }: SeasonEpisodesProps) {
                     E{episode.episode_number}
                   </span>
                   <h3 className="text-sm font-medium line-clamp-1">{episode.name}</h3>
+                  <EpisodeBadge episode={episode} />
                 </div>
                 {episode.runtime && (
                   <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">

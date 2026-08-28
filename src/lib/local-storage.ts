@@ -81,3 +81,40 @@ export function addLocalHistory(item: Omit<LocalItem, "addedAt">) {
   items.unshift({ ...item, addedAt: Date.now() });
   saveItems(HISTORY_KEY, items.slice(0, 50));
 }
+
+const CONTINUE_KEY = "enox:continue-watching";
+
+export interface ContinueWatchingItem {
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  posterPath: string | null;
+  backdropPath: string | null;
+  season: number | null;
+  episode: number | null;
+  watchedAt: number;
+}
+
+export function getLocalContinueWatching(): ContinueWatchingItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CONTINUE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addLocalContinueWatching(item: Omit<ContinueWatchingItem, "watchedAt">) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(CONTINUE_KEY);
+    const items: ContinueWatchingItem[] = raw ? JSON.parse(raw) : [];
+    const idx = items.findIndex(
+      (i) => i.tmdbId === item.tmdbId && i.mediaType === item.mediaType && i.season === item.season && i.episode === item.episode
+    );
+    if (idx >= 0) items.splice(idx, 1);
+    items.unshift({ ...item, watchedAt: Date.now() });
+    saveItems(CONTINUE_KEY, items.slice(0, 20) as unknown as LocalItem[]);
+  } catch {}
+}

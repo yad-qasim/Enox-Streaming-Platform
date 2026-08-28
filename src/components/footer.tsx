@@ -1,41 +1,19 @@
-import Link from "next/link";
-import Image from "next/image";
-
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-border glass">
-      <div className="px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2">
-            <span className="text-xl font-black tracking-tighter text-primary">ENOX</span>
-            <span className="text-xs text-muted-foreground">© {new Date().getFullYear()}</span>
-          </div>
-          <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <Link href="/movies" className="hover:text-foreground transition-colors">Movies</Link>
-            <Link href="/tv" className="hover:text-foreground transition-colors">TV Shows</Link>
-            <Link href="/favorites" className="hover:text-foreground transition-colors">Favorites</Link>
-            <Link href="/history" className="hover:text-foreground transition-colors">History</Link>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground">Powered by TMDB</span>
-            <span className="h-4 w-px bg-border" />
-            <a
-              href="https://yadqasim.dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2.5 rounded-full border border-border bg-card/50 px-3 py-1.5 transition-all hover:border-primary/40 hover:bg-primary/5 group"
-            >
-              <Image
-                src="/icon.svg"
-                alt="Yad Qasim"
-                width={28}
-                height={28}
-                className="h-7 w-7 rounded-full ring-2 ring-border group-hover:ring-primary/40 transition-all"
-              />
-              <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                yadqasim.dev
+    <footer className="mt-auto border-t border-border glass overflow-hidden">
+      <div className="px-4 sm:px-6 lg:px-8 py-10">
+        <div className="flex flex-col items-center justify-center gap-5">
+          <div className="relative group">
+            <div className="absolute -inset-x-6 -inset-y-2 blur-2xl bg-amber-500/10 group-hover:bg-amber-500/20 transition-all duration-700 rounded-full" />
+            <div className="relative flex items-center gap-2.5">
+              <span className="relative font-black text-lg tracking-tight bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient">
+                Enox
               </span>
-            </a>
+              <div className="h-4 w-px bg-amber-500/30" />
+              <span className="text-xs text-muted-foreground/60">
+                © {new Date().getFullYear()}
+              </span>
+            </div>
           </div>
         </div>
       </div>

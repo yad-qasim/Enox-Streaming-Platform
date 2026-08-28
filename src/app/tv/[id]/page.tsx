@@ -6,12 +6,14 @@ import { Play, Star, Calendar, Tv, User, ChevronDown, Check } from "lucide-react
 
 export const revalidate = 3600;
 import { tmdb, type TMDBSeason, type TMDBEpisode } from "@/lib/tmdb";
+import { tvmaze } from "@/lib/tvmaze";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
 import { FavoriteButton, WatchLaterButton } from "@/components/favorite-button";
 import { SeasonEpisodes } from "@/components/season-episodes";
+import { NextEpisodeBanner } from "@/components/next-episode-banner";
 import { formatRuntime, formatDate, truncate } from "@/lib/utils";
 
 interface PageProps {
@@ -50,6 +52,63 @@ export default async function TVDetailPage({ params }: PageProps) {
     show = await tmdb.tv.details(tvId);
   } catch {
     notFound();
+  }
+
+  // Find next unaired episode — try TVMaze first for exact airtime, fall back to TMDB
+  let nextEpisode: { season_number: number; episode_number: number; air_date: string; airstamp?: string | null; airtime?: string | null; name: string; overview: string; still_path: string | null; network?: string | null; networkCountry?: string | null } | null = null;
+
+  // Try TVMaze via IMDB ID for exact airtime (airstamp has exact UTC timestamp)
+  const imdbId = show.external_ids?.imdb_id;
+  if (imdbId) {
+    try {
+      const tvmazeResult = await tvmaze.getNextEpisode(imdbId);
+      if (tvmazeResult) {
+        const { episode: ep, show: tvmazeShow } = tvmazeResult;
+        nextEpisode = {
+          season_number: ep.season,
+          episode_number: ep.number,
+          air_date: ep.airdate,
+          airstamp: ep.airstamp,
+          airtime: ep.airtime,
+          name: ep.name,
+          overview: ep.summary?.replace(/<[^>]*>/g, "") || "",
+          still_path: null,
+          network: tvmazeShow.network?.name || tvmazeShow.webChannel?.name || null,
+          networkCountry: tvmazeShow.network?.country?.code || tvmazeShow.webChannel?.country?.code || null,
+        };
+      }
+    } catch {}
+  }
+
+  // Fallback to TMDB air_date (date only, no exact time)
+  if (!nextEpisode) {
+    const validSeasons = (show.seasons ?? []).filter((s) => s.season_number > 0).sort((a, b) => b.season_number - a.season_number);
+    const now = new Date();
+    for (const season of validSeasons) {
+      try {
+        const seasonData = await tmdb.tv.season(tvId, season.season_number);
+        const episodes = seasonData.episodes ?? [];
+        const upcoming = episodes
+          .filter((ep) => ep.air_date && new Date(ep.air_date + "T00:00:00") >= now)
+          .sort((a, b) => new Date(a.air_date!).getTime() - new Date(b.air_date!).getTime());
+        if (upcoming.length > 0) {
+          const next = upcoming[0];
+          nextEpisode = {
+            season_number: next.season_number,
+            episode_number: next.episode_number,
+            air_date: next.air_date!,
+            airstamp: null,
+            airtime: null,
+            name: next.name,
+            overview: next.overview,
+            still_path: next.still_path,
+            network: null,
+            networkCountry: null,
+          };
+          break;
+        }
+      } catch {}
+    }
   }
 
   const credits = (show as never as { credits?: { cast: Array<{ id: number; name: string; character: string; profile_path: string | null; order: number }> } }).credits;
@@ -161,6 +220,15 @@ export default async function TVDetailPage({ params }: PageProps) {
         </div>
 
         <div className="max-w-6xl mx-auto mt-12 space-y-8">
+          {nextEpisode && (
+            <NextEpisodeBanner
+              tvId={tvId}
+              showName={show.name}
+              nextEpisode={nextEpisode}
+              posterUrl={poster}
+            />
+          )}
+
           {trailer && (
             <section>
               <h2 className="text-xl font-bold mb-4">Trailer</h2>

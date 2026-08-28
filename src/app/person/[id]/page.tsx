@@ -1,8 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Calendar, MapPin, User } from "lucide-react";
+import { Calendar, MapPin, User, Film, Tv, Clapperboard } from "lucide-react";
 import { tmdb } from "@/lib/tmdb";
 import { MediaCard } from "@/components/media-card";
 import { Carousel } from "@/components/carousel";
@@ -48,6 +47,7 @@ export default async function PersonPage({ params }: PageProps) {
   }
 
   const profileImage = tmdb.image.profile(person.profile_path, "h632");
+
   const movieCast = (credits.cast || [])
     .filter((c) => c.media_type === "movie")
     .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
@@ -56,6 +56,19 @@ export default async function PersonPage({ params }: PageProps) {
     .filter((c) => c.media_type === "tv")
     .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
     .slice(0, 20);
+
+  const movieCrew = (credits.crew || [])
+    .filter((c) => c.media_type === "movie")
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .slice(0, 20);
+  const tvCrew = (credits.crew || [])
+    .filter((c) => c.media_type === "tv")
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .slice(0, 20);
+
+  const knownFor = [...movieCast.slice(0, 4), ...tvCast.slice(0, 4)]
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .slice(0, 6);
 
   return (
     <div className="min-h-screen">
@@ -115,35 +128,137 @@ export default async function PersonPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto mt-12 space-y-8">
-          {movieCast.length > 0 && (
-            <Carousel title="Movies">
-              {movieCast.map((item) => (
+        {/* Known For */}
+        {knownFor.length > 0 && (
+          <div className="max-w-6xl mx-auto mt-10">
+            <Carousel title="Known For">
+              {knownFor.map((item) => (
                 <MediaCard
-                  key={`movie-${item.id}`}
+                  key={`known-${item.id}`}
                   id={item.id}
-                  mediaType="movie"
-                  title={item.title || "Unknown"}
+                  mediaType={item.media_type === "tv" ? "tv" : "movie"}
+                  title={item.title || item.name || "Unknown"}
                   posterPath={item.poster_path}
-                  releaseDate={item.release_date}
+                  releaseDate={item.release_date || item.first_air_date}
                 />
               ))}
             </Carousel>
+          </div>
+        )}
+
+        {/* Acting Credits */}
+        <div className="max-w-6xl mx-auto mt-8 space-y-8">
+          {movieCast.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-4 px-0.5">
+                <Film className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-bold">Filmography</h2>
+                <span className="text-xs text-muted-foreground">({movieCast.length}+ movies)</span>
+              </div>
+              <Carousel title="">
+                {movieCast.map((item) => (
+                  <div key={`movie-${item.id}`} className="w-[140px] sm:w-[180px] md:w-[200px] shrink-0">
+                    <MediaCard
+                      id={item.id}
+                      mediaType="movie"
+                      title={item.title || "Unknown"}
+                      posterPath={item.poster_path}
+                      releaseDate={item.release_date}
+                    />
+                    {item.character && (
+                      <p className="text-xs text-muted-foreground mt-1 px-0.5 line-clamp-1">
+                        as {item.character}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </Carousel>
+            </div>
           )}
 
           {tvCast.length > 0 && (
-            <Carousel title="TV Shows">
-              {tvCast.map((item) => (
-                <MediaCard
-                  key={`tv-${item.id}`}
-                  id={item.id}
-                  mediaType="tv"
-                  title={item.name || "Unknown"}
-                  posterPath={item.poster_path}
-                  releaseDate={item.first_air_date}
-                />
-              ))}
-            </Carousel>
+            <div>
+              <div className="flex items-center gap-2 mb-4 px-0.5">
+                <Tv className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-bold">TV Appearances</h2>
+                <span className="text-xs text-muted-foreground">({tvCast.length}+ shows)</span>
+              </div>
+              <Carousel title="">
+                {tvCast.map((item) => (
+                  <div key={`tv-${item.id}`} className="w-[140px] sm:w-[180px] md:w-[200px] shrink-0">
+                    <MediaCard
+                      id={item.id}
+                      mediaType="tv"
+                      title={item.name || "Unknown"}
+                      posterPath={item.poster_path}
+                      releaseDate={item.first_air_date}
+                    />
+                    {item.character && (
+                      <p className="text-xs text-muted-foreground mt-1 px-0.5 line-clamp-1">
+                        as {item.character}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </Carousel>
+            </div>
+          )}
+
+          {/* Crew Credits */}
+          {movieCrew.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-4 px-0.5">
+                <Clapperboard className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-bold">Crew — Movies</h2>
+                <span className="text-xs text-muted-foreground">({movieCrew.length}+ credits)</span>
+              </div>
+              <Carousel title="">
+                {movieCrew.map((item) => (
+                  <div key={`crew-movie-${item.id}`} className="w-[140px] sm:w-[180px] md:w-[200px] shrink-0">
+                    <MediaCard
+                      id={item.id}
+                      mediaType="movie"
+                      title={item.title || "Unknown"}
+                      posterPath={item.poster_path}
+                      releaseDate={item.release_date}
+                    />
+                    {item.job && (
+                      <p className="text-xs text-muted-foreground mt-1 px-0.5 line-clamp-1">
+                        {item.job}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </Carousel>
+            </div>
+          )}
+
+          {tvCrew.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-4 px-0.5">
+                <Clapperboard className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-bold">Crew — TV</h2>
+                <span className="text-xs text-muted-foreground">({tvCrew.length}+ credits)</span>
+              </div>
+              <Carousel title="">
+                {tvCrew.map((item) => (
+                  <div key={`crew-tv-${item.id}`} className="w-[140px] sm:w-[180px] md:w-[200px] shrink-0">
+                    <MediaCard
+                      id={item.id}
+                      mediaType="tv"
+                      title={item.name || "Unknown"}
+                      posterPath={item.poster_path}
+                      releaseDate={item.first_air_date}
+                    />
+                    {item.job && (
+                      <p className="text-xs text-muted-foreground mt-1 px-0.5 line-clamp-1">
+                        {item.job}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </Carousel>
+            </div>
           )}
         </div>
       </div>

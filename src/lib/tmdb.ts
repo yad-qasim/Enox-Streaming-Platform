@@ -259,9 +259,10 @@ export const tmdb = {
   tv: {
     popular: (page = 1) => tmdbFetch<TMDBPageResponse<TMDBTV>>(`/tv/popular`, { page }),
     topRated: (page = 1) => tmdbFetch<TMDBPageResponse<TMDBTV>>(`/tv/top_rated`, { page }),
-    airingToday: (page = 1) => tmdbFetch<TMDBPageResponse<TMDBTV>>(`/tv/airing_today`, { page }),
+    airingToday: (page = 1, timezone?: string) =>
+      tmdbFetch<TMDBPageResponse<TMDBTV>>(`/tv/airing_today`, { page, ...(timezone ? { timezone } : {}) }),
     onTheAir: (page = 1) => tmdbFetch<TMDBPageResponse<TMDBTV>>(`/tv/on_the_air`, { page }),
-    details: (id: number) => tmdbFetch<TMDBTV>(`/tv/${id}`, { append_to_response: "credits,videos,recommendations,similar,reviews,images,aggregate_credits" }),
+    details: (id: number) => tmdbFetch<TMDBTV & { external_ids?: { imdb_id?: string | null; tvdb_id?: number | null } }>(`/tv/${id}`, { append_to_response: "credits,videos,recommendations,similar,reviews,images,aggregate_credits,external_ids" }),
     season: (id: number, seasonNumber: number) => tmdbFetch<TMDBSeason>(`/tv/${id}/season/${seasonNumber}`),
     recommendations: (id: number, page = 1) => tmdbFetch<TMDBPageResponse<TMDBTV>>(`/tv/${id}/recommendations`, { page }),
     similar: (id: number, page = 1) => tmdbFetch<TMDBPageResponse<TMDBTV>>(`/tv/${id}/similar`, { page }),
@@ -287,7 +288,7 @@ export const tmdb = {
     tvCredits: (id: number) =>
       tmdbFetch<{ cast: Array<{ id: number; name: string; poster_path: string | null; first_air_date: string; character: string; popularity: number; episode_count: number }>; crew: Array<{ id: number; name: string; job: string }> }>(`/person/${id}/tv_credits`),
     combinedCredits: (id: number) =>
-      tmdbFetch<{ cast: Array<{ id: number; title?: string; name?: string; poster_path: string | null; release_date?: string; first_air_date?: string; character: string; media_type: string; popularity: number }>; crew: Array<{ id: number; title?: string; name?: string; job: string; media_type: string }> }>(`/person/${id}/combined_credits`),
+      tmdbFetch<{ cast: Array<{ id: number; title?: string; name?: string; poster_path: string | null; release_date?: string; first_air_date?: string; character: string; media_type: string; popularity: number; vote_average?: number; overview?: string }>; crew: Array<{ id: number; title?: string; name?: string; poster_path: string | null; release_date?: string; first_air_date?: string; job: string; department?: string; media_type: string; popularity: number; vote_average?: number; overview?: string }> }>(`/person/${id}/combined_credits`),
   },
 
   genres: {

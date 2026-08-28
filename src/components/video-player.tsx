@@ -12,11 +12,15 @@ import {
   ShieldCheck,
   Server,
   Check,
+  SkipForward,
+  Home,
+  X,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
-import { addLocalHistory } from "@/lib/local-storage";
+import { addLocalHistory, addLocalContinueWatching } from "@/lib/local-storage";
 import type { MediaType } from "@/lib/tmdb";
 
 interface PlayerSource {
@@ -38,6 +42,7 @@ interface VideoPlayerProps {
   sources: PlayerSource[];
   subtitleLanguage: string;
   posterUrl?: string;
+  episodeRuntime?: number;
 }
 
 export function VideoPlayer({
@@ -52,15 +57,25 @@ export function VideoPlayer({
   nextHref,
   sources,
   posterUrl,
+  episodeRuntime,
 }: VideoPlayerProps) {
   const router = useRouter();
   const { data: session } = useSession();
   const containerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [currentSourceIndex, setCurrentSourceIndex] = useState(0);
   const [showControls, setShowControls] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [showSkipIntro, setShowSkipIntro] = useState(false);
+  const [showUpNext, setShowUpNext] = useState(false);
+  const [upNextDismissed, setUpNextDismissed] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const upNextShownRef = useRef(false);
+  const runtimeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hasPostMessageRef = useRef(false);
 
   const currentSource = sources[currentSourceIndex];
 
@@ -83,6 +98,33 @@ export function VideoPlayer({
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
 
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isPlaying) return;
+      const target = e.target as HTMLElement;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+
+      switch (e.key.toLowerCase()) {
+        case "f":
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+        case "escape":
+          if (fullscreen) document.exitFullscreen?.();
+          break;
+        case "arrowright":
+          if (nextHref) { e.preventDefault(); router.push(nextHref); }
+          break;
+        case "arrowleft":
+          if (prevHref) { e.preventDefault(); router.push(prevHref); }
+          break;
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isPlaying, fullscreen, nextHref, prevHref, router, toggleFullscreen]);
+
   const handleMouseEnter = useCallback(() => {
     if (!isPlaying) return;
     setShowControls(true);
@@ -97,21 +139,129 @@ export function VideoPlayer({
 
   const handlePlay = useCallback(() => {
     setIsPlaying(true);
+    setCurrentTime(0);
+    setDuration(0);
+    upNextShownRef.current = false;
+    hasPostMessageRef.current = false;
     if (session?.user?.id) {
       fetch("/api/history", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tmdbId, mediaType, title, posterPath: posterUrl ?? null, season, episode }),
       }).catch(() => {});
+      fetch("/api/continue-watching", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tmdbId, mediaType, title, posterPath: posterUrl ?? null, season, episode }),
+      }).catch(() => {});
     } else {
       addLocalHistory({ tmdbId, mediaType, title, posterPath: posterUrl ?? null });
+      addLocalContinueWatching({
+        tmdbId, mediaType, title, posterPath: posterUrl ?? null, backdropPath: null, season: season ?? null, episode: episode ?? null });
     }
-  }, [session, tmdbId, mediaType, title, posterUrl, season, episode]);
+
+    // Fallback: if we have real TMDB runtime data, use it as a timer for up-next
+    // This only fires if postMessage events never arrive (provider doesn't support them)
+    if (hasNext && nextHref && episodeRuntime && episodeRuntime > 0) {
+      const upNextDelay = (episodeRuntime - 2) * 60 * 1000; // 2 min before end
+      runtimeTimerRef.current = setTimeout(() => {
+        if (!upNextShownRef.current && !upNextDismissed && !hasPostMessageRef.current) {
+          upNextShownRef.current = true;
+          setShowUpNext(true);
+        }
+      }, upNextDelay);
+    }
+  }, [session, tmdbId, mediaType, title, posterUrl, season, episode, hasNext, nextHref, episodeRuntime, upNextDismissed]);
 
   const handleSourceChange = useCallback((index: number) => {
     setCurrentSourceIndex(index);
     setIsPlaying(false);
+    setShowSkipIntro(false);
+    setShowUpNext(false);
+    setUpNextDismissed(false);
+    setCurrentTime(0);
+    setDuration(0);
+    upNextShownRef.current = false;
+    hasPostMessageRef.current = false;
+    if (runtimeTimerRef.current) clearTimeout(runtimeTimerRef.current);
   }, []);
+
+  const dismissUpNext = useCallback(() => {
+    setShowUpNext(false);
+    setUpNextDismissed(true);
+  }, []);
+
+  // Send seek command to iframe for skip intro
+  const handleSkipIntro = useCallback(() => {
+    if (iframeRef.current?.contentWindow) {
+      // Try multiple postMessage formats supported by different providers
+      const iframe = iframeRef.current.contentWindow;
+      iframe.postMessage(JSON.stringify({ command: "seek", time: 90 }), "*");
+      iframe.postMessage({ command: "seek", time: 90 }, "*");
+      iframe.postMessage({ method: "setCurrentTime", value: 90 }, "*");
+    }
+    setShowSkipIntro(false);
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (runtimeTimerRef.current) clearTimeout(runtimeTimerRef.current);
+    };
+  }, []);
+
+  // Listen for postMessage events from the embed iframe
+  // Providers like VidLink, VidFast, AutoEmbed send PLAYER_EVENT messages
+  useEffect(() => {
+    if (!isPlaying) return;
+
+    const handleMessage = (event: MessageEvent) => {
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+
+      // Format 1: { type: "PLAYER_EVENT", data: { event, currentTime, duration, ... } }
+      // Format 2: { event: "timeupdate", currentTime, duration, ... }
+      const eventData = data.type === "PLAYER_EVENT" ? data.data : data;
+      const eventType = eventData?.event || eventData?.type;
+      const t = eventData?.currentTime ?? eventData?.value?.seconds ?? 0;
+      const d = eventData?.duration ?? eventData?.value?.duration ?? 0;
+
+      // Mark that this provider supports postMessage — cancel runtime fallback
+      if (!hasPostMessageRef.current) {
+        hasPostMessageRef.current = true;
+        if (runtimeTimerRef.current) clearTimeout(runtimeTimerRef.current);
+      }
+
+      if (typeof t === "number" && t > 0) setCurrentTime(t);
+      if (typeof d === "number" && d > 0) setDuration(d);
+
+      if (eventType === "ended") {
+        if (hasNext && nextHref && !upNextDismissed && !upNextShownRef.current) {
+          upNextShownRef.current = true;
+          setShowUpNext(true);
+        }
+      }
+
+      if (eventType === "timeupdate" || eventType === "play" || eventType === "seeked") {
+        // Show skip intro when video is in first 3 minutes (real data only)
+        if (t > 3 && t < 180 && !showSkipIntro) {
+          setShowSkipIntro(true);
+        } else if (t >= 180 && showSkipIntro) {
+          setShowSkipIntro(false);
+        }
+
+        // Show up-next when 90% through the video (real data)
+        if (d > 0 && t / d >= 0.9 && hasNext && nextHref && !upNextDismissed && !upNextShownRef.current) {
+          upNextShownRef.current = true;
+          setShowUpNext(true);
+        }
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [isPlaying, hasNext, nextHref, upNextDismissed, showSkipIntro]);
 
   return (
     <div className="space-y-4">
@@ -123,6 +273,7 @@ export function VideoPlayer({
       >
         <iframe
           key={currentSourceIndex}
+          ref={iframeRef}
           src={isPlaying ? currentSource.url : undefined}
           title={title}
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
@@ -175,6 +326,60 @@ export function VideoPlayer({
           </div>
         )}
 
+        {/* Skip Intro Button — shown when currentTime is in first 3 minutes */}
+        {isPlaying && showSkipIntro && (
+          <div className="absolute bottom-20 right-4 sm:bottom-24 sm:right-6 z-30 animate-fade-in pointer-events-auto">
+            <button
+              onClick={handleSkipIntro}
+              className="flex items-center gap-2 bg-primary/90 hover:bg-primary backdrop-blur-md text-white px-5 py-3 rounded-xl text-sm font-bold transition-all border border-white/20 shadow-lg shadow-primary/30"
+            >
+              <SkipForward className="h-4 w-4" />
+              Skip Intro
+            </button>
+          </div>
+        )}
+
+        {/* Up Next Overlay — triggered by real video "ended" event or 90% progress */}
+        {isPlaying && showUpNext && hasNext && nextHref && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in">
+            <div className="text-center space-y-6 max-w-md px-4">
+              <div className="space-y-2">
+                <p className="text-white/60 text-sm font-medium uppercase tracking-wider">Up Next</p>
+                <h3 className="text-white text-2xl sm:text-3xl font-bold">{title}</h3>
+                {mediaType === "tv" && (
+                  <p className="text-white/70 text-base">Season {season} • Episode {(episode ?? 0) + 1}</p>
+                )}
+              </div>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  onClick={() => router.push(nextHref)}
+                  className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-xl text-sm font-bold transition-all shadow-lg glow-red"
+                >
+                  <Play className="h-5 w-5 fill-white" />
+                  Play Next Episode
+                </button>
+                <button
+                  onClick={dismissUpNext}
+                  className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-xl text-sm font-medium transition-all border border-white/20"
+                >
+                  <X className="h-4 w-4" />
+                  Dismiss
+                </button>
+              </div>
+              <div className="flex items-center justify-center gap-4 pt-2">
+                <Link href={`/${mediaType}/${tmdbId}`} className="flex items-center gap-1.5 text-white/60 hover:text-white text-xs transition-colors">
+                  <Home className="h-3.5 w-3.5" />
+                  Back to Details
+                </Link>
+                <Link href="/" className="flex items-center gap-1.5 text-white/60 hover:text-white text-xs transition-colors">
+                  <Home className="h-3.5 w-3.5" />
+                  Home
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
         {isPlaying && showControls && (
           <>
             <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 to-transparent p-3 flex items-center justify-between pointer-events-none z-10">
@@ -184,7 +389,22 @@ export function VideoPlayer({
                   <span className="text-xs text-white/60 shrink-0">S{season}E{episode}</span>
                 )}
               </div>
+              {duration > 0 && (
+                <span className="text-xs text-white/60 shrink-0 tabular-nums">
+                  {Math.floor(currentTime / 60)}:{String(Math.floor(currentTime % 60)).padStart(2, "0")} / {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, "0")}
+                </span>
+              )}
             </div>
+
+            {/* Progress bar */}
+            {duration > 0 && (
+              <div className="absolute bottom-12 left-3 right-3 h-1 bg-white/20 rounded-full overflow-hidden z-10 pointer-events-none">
+                <div
+                  className="h-full bg-primary transition-all duration-300"
+                  style={{ width: `${(currentTime / duration) * 100}%` }}
+                />
+              </div>
+            )}
 
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 flex items-center justify-between pointer-events-none z-10">
               <div className="flex items-center gap-1 pointer-events-auto">
