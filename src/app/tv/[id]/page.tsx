@@ -14,6 +14,7 @@ import { MediaCard } from "@/components/media-card";
 import { FavoriteButton, WatchLaterButton } from "@/components/favorite-button";
 import { SeasonEpisodes } from "@/components/season-episodes";
 import { NextEpisodeBanner } from "@/components/next-episode-banner";
+import { EpisodeHeatmap } from "@/components/episode-heatmap";
 import { formatRuntime, formatDate, truncate } from "@/lib/utils";
 
 interface PageProps {
@@ -248,6 +249,13 @@ export default async function TVDetailPage({ params }: PageProps) {
             <section>
               <h2 className="text-xl font-bold mb-4">Seasons</h2>
               <SeasonEpisodes tvId={tvId} seasons={seasons} />
+            </section>
+          )}
+
+          {seasons.length > 0 && (
+            <section>
+              <h2 className="text-xl font-bold mb-4">Episode Map</h2>
+              <EpisodeHeatmap tvId={tvId} seasons={seasons} />
             </section>
           )}
 
