@@ -12,12 +12,12 @@ interface EpisodeHeatmapProps {
 
 function getRatingColor(voteAverage: number, voteCount: number): string {
   if (voteCount === 0 || voteAverage === 0) return "bg-muted/40 border-border";
-  if (voteAverage >= 8.5) return "bg-emerald-500/80 border-emerald-400 text-white";
-  if (voteAverage >= 7.5) return "bg-green-500/70 border-green-400 text-white";
-  if (voteAverage >= 6.5) return "bg-lime-500/60 border-lime-400 text-white";
-  if (voteAverage >= 5.5) return "bg-yellow-500/60 border-yellow-400 text-black";
-  if (voteAverage >= 4.5) return "bg-orange-500/60 border-orange-400 text-white";
-  return "bg-red-500/60 border-red-400 text-white";
+  if (voteAverage >= 8.5) return "bg-emerald-500 border-emerald-300 text-white shadow-sm shadow-emerald-500/50";
+  if (voteAverage >= 7.5) return "bg-green-500 border-green-300 text-white shadow-sm shadow-green-500/50";
+  if (voteAverage >= 6.5) return "bg-lime-500 border-lime-300 text-black shadow-sm shadow-lime-500/50";
+  if (voteAverage >= 5.5) return "bg-yellow-400 border-yellow-300 text-black shadow-sm shadow-yellow-400/50";
+  if (voteAverage >= 4.5) return "bg-orange-500 border-orange-300 text-white shadow-sm shadow-orange-500/50";
+  return "bg-red-600 border-red-400 text-white shadow-sm shadow-red-600/50";
 }
 
 function getRatingLabel(voteAverage: number, voteCount: number): string {
@@ -80,27 +80,27 @@ export function EpisodeHeatmap({ tvId, seasons }: EpisodeHeatmapProps) {
       <div className="flex items-center gap-3 flex-wrap text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Rating:</span>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded border bg-emerald-500/80 border-emerald-400" />
+          <div className="w-4 h-4 rounded border bg-emerald-500 border-emerald-300" />
           <span>8.5+</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded border bg-green-500/70 border-green-400" />
+          <div className="w-4 h-4 rounded border bg-green-500 border-green-300" />
           <span>7.5+</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded border bg-lime-500/60 border-lime-400" />
+          <div className="w-4 h-4 rounded border bg-lime-500 border-lime-300" />
           <span>6.5+</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded border bg-yellow-500/60 border-yellow-400" />
+          <div className="w-4 h-4 rounded border bg-yellow-400 border-yellow-300" />
           <span>5.5+</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded border bg-orange-500/60 border-orange-400" />
+          <div className="w-4 h-4 rounded border bg-orange-500 border-orange-300" />
           <span>4.5+</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded border bg-red-500/60 border-red-400" />
+          <div className="w-4 h-4 rounded border bg-red-600 border-red-400" />
           <span>&lt;4.5</span>
         </div>
         <div className="flex items-center gap-1.5">
