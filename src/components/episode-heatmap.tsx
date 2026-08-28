@@ -132,10 +132,13 @@ export function EpisodeHeatmap({ tvId, seasons }: EpisodeHeatmapProps) {
                   onMouseLeave={() => setHoveredEp(null)}
                 >
                   <div
-                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-md border flex items-center justify-center text-[9px] sm:text-[10px] font-bold transition-all hover:scale-125 hover:z-10 hover:ring-2 hover:ring-white/50 ${colorClass}`}
+                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-md border flex flex-col items-center justify-center transition-all hover:scale-125 hover:z-10 hover:ring-2 hover:ring-white/50 ${colorClass}`}
                     title={`S${ep.season_number}E${ep.episode_number} — ${ep.name} (${ep.vote_average > 0 ? ep.vote_average.toFixed(1) : "N/A"})`}
                   >
-                    {ep.vote_count > 0 && ep.vote_average > 0 ? ep.vote_average.toFixed(1) : "–"}
+                    <span className="text-[7px] sm:text-[8px] font-medium opacity-70 leading-none">E{ep.episode_number}</span>
+                    <span className="text-[9px] sm:text-[10px] font-bold leading-none">
+                      {ep.vote_count > 0 && ep.vote_average > 0 ? ep.vote_average.toFixed(1) : "–"}
+                    </span>
                   </div>
                   {hasFillerBadge && (
                     <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-400 border border-amber-300" title={classification.label} />
