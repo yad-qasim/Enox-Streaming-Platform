@@ -171,7 +171,7 @@ export default function UniversesPage() {
           </div>
         </div>
 
-        <Badge variant="outline" className="shrink-0 text-xs">
+        <Badge className="shrink-0 text-xs border border-white/20 bg-white/5">
           {item.mediaType === "movie" ? "Movie" : "TV"}
         </Badge>
       </Link>
