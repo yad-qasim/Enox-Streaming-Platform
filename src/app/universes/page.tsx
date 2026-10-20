@@ -211,7 +211,7 @@ export default function UniversesPage() {
               - {subUniverse.description}
             </span>
           )}
-          <Badge variant="secondary" className="ml-auto text-xs">
+          <Badge className="ml-auto text-xs border border-white/20 bg-white/5">
             {sortedMedia.length} items
           </Badge>
         </button>
@@ -263,7 +263,7 @@ export default function UniversesPage() {
               <p className="text-sm text-muted-foreground mt-1">{universe.description}</p>
             )}
           </div>
-          <Badge variant="secondary" className="text-sm">
+          <Badge className="text-sm border border-white/20 bg-white/5">
            {sortedMedia.length} items
           </Badge>
         </button>
