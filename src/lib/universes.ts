@@ -875,6 +875,34 @@ export async function resolveUniverseCards(): Promise<UniverseCardData[]> {
         if (!backdropPath && col.backdrop_path) backdropPath = col.backdrop_path;
       }
 
+      // Fallback art: grab poster/backdrop from the first tv/movie search hit
+      if (!posterPath || !backdropPath) {
+        try {
+          if (seed.tvQueries?.length) {
+            const res = await tmdb.search.tv(seed.tvQueries[0]);
+            const hit = res.results[0];
+            if (hit) {
+              if (!posterPath && hit.poster_path) posterPath = hit.poster_path;
+              if (!backdropPath && hit.backdrop_path) backdropPath = hit.backdrop_path;
+            }
+          }
+        } catch {
+          // keep
+        }
+        if ((!posterPath || !backdropPath) && seed.movieQueries?.length) {
+          try {
+            const res = await tmdb.search.movies(seed.movieQueries[0]);
+            const hit = res.results[0];
+            if (hit) {
+              if (!posterPath && hit.poster_path) posterPath = hit.poster_path;
+              if (!backdropPath && hit.backdrop_path) backdropPath = hit.backdrop_path;
+            }
+          } catch {
+            // keep
+          }
+        }
+      }
+
       return {
         id: seed.id,
         name: seed.name,
