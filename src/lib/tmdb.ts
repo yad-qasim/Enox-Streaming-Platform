@@ -172,6 +172,31 @@ export interface TMDBPerson {
   known_for?: TMDBMovie[] | TMDBTV[];
 }
 
+export interface TMDBCollection {
+  id: number;
+  name: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  parts: TMDBCollectionPart[];
+}
+
+export interface TMDBCollectionPart {
+  id: number;
+  title: string;
+  original_title?: string;
+  overview?: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string | null;
+  media_type?: string;
+  adult?: boolean;
+  vote_average?: number;
+  vote_count?: number;
+  genre_ids?: number[];
+  popularity?: number;
+}
+
 export type MediaType = "movie" | "tv";
 
 export type SearchResultMediaType = MediaType | "person";
@@ -294,6 +319,10 @@ export const tmdb = {
   genres: {
     movies: () => tmdbFetch<{ genres: TMDBGenre[] }>(`/genre/movie/list`),
     tv: () => tmdbFetch<{ genres: TMDBGenre[] }>(`/genre/tv/list`),
+  },
+
+  collections: {
+    details: (id: number) => tmdbFetch<TMDBCollection>(`/collection/${id}`),
   },
 
   discover: {

@@ -1,1406 +1,653 @@
-export interface UniverseMedia {
+import { tmdb, TMDBCollection, TMDBCollectionPart, TMDBMovie, TMDBTV } from "@/lib/tmdb";
+
+/**
+ * Universe definitions are intentionally lightweight.
+ * Movies are pulled automatically from TMDB Collections so titles, posters,
+ * dates and metadata always come from the API (never hardcoded).
+ * TV series have no collection concept on TMDB, so they are listed by ID.
+ */
+export interface UniverseDef {
+  id: string;
+  name: string;
+  description: string;
+  /** TMDB collection IDs - all movies in these collections are pulled automatically */
+  collections?: number[];
+  /** Additional TMDB movie IDs not covered by a collection */
+  movies?: number[];
+  /** TMDB TV series IDs belonging to this universe */
+  tv?: number[];
+}
+
+export interface UniverseMediaItem {
   id: number;
   mediaType: "movie" | "tv";
   title: string;
+  posterPath: string | null;
+  backdropPath: string | null;
   releaseDate: string | null;
-  runtime?: number; // in minutes for movies
-  episodeCount?: number; // for TV series
-  episodeRuntime?: number[]; // average episode runtime for TV
-  posterPath?: string | null;
-  order?: number; // chronological order in universe
+  voteAverage: number;
+  overview?: string;
+  runtime?: number;
+  episodeCount?: number;
+  seasonCount?: number;
+  collectionName?: string;
 }
 
-export interface SubUniverse {
+export interface ResolvedUniverse {
   id: string;
   name: string;
-  description?: string;
-  media: UniverseMedia[];
-  subUniverses?: SubUniverse[];
+  description: string;
+  posterPath: string | null;
+  backdropPath: string | null;
+  media: UniverseMediaItem[];
+  collectionNames: string[];
 }
 
-export interface Universe {
-  id: string;
-  name: string;
-  description?: string;
-  image?: string;
-  media: UniverseMedia[];
-  subUniverses?: SubUniverse[];
-}
-
-export const universes: Universe[] = [
+export const universes: UniverseDef[] = [
   {
     id: "marvel",
     name: "Marvel Cinematic Universe",
-    description: "The Marvel Cinematic Universe (MCU) is an American media franchise and shared universe centered on superhero films and series.",
-    media: [
-      // MCU Main Timeline
-      { id: 1668, mediaType: "movie", title: "Iron Man", releaseDate: "2008-05-02", runtime: 126, order: 1 },
-      { id: 1724, mediaType: "movie", title: "The Incredible Hulk", releaseDate: "2008-06-13", runtime: 112, order: 2 },
-      { id: 1721, mediaType: "movie", title: "Iron Man 2", releaseDate: "2010-05-07", runtime: 124, order: 3 },
-      { id: 10138, mediaType: "movie", title: "Thor", releaseDate: "2011-05-06", runtime: 115, order: 4 },
-      { id: 1771, mediaType: "movie", title: "Captain America: The First Avenger", releaseDate: "2011-07-22", runtime: 124, order: 5 },
-      { id: 24428, mediaType: "movie", title: "The Avengers", releaseDate: "2012-05-04", runtime: 143, order: 6 },
-      { id: 8462, mediaType: "movie", title: "Iron Man 3", releaseDate: "2013-05-03", runtime: 130, order: 7 },
-      { id: 76338, mediaType: "movie", title: "Thor: The Dark World", releaseDate: "2013-11-08", runtime: 112, order: 8 },
-      { id: 100402, mediaType: "movie", title: "Captain America: The Winter Soldier", releaseDate: "2014-04-04", runtime: 136, order: 9 },
-      { id: 283995, mediaType: "movie", title: "Guardians of the Galaxy", releaseDate: "2014-08-01", runtime: 121, order: 10 },
-      { id: 27205, mediaType: "movie", title: "Avengers: Age of Ultron", releaseDate: "2015-05-01", runtime: 141, order: 11 },
-      { id: 102899, mediaType: "movie", title: "Ant-Man", releaseDate: "2015-07-17", runtime: 117, order: 12 },
-      { id: 284053, mediaType: "movie", title: "Captain America: Civil War", releaseDate: "2016-05-06", runtime: 147, order: 13 },
-      { id: 315162, mediaType: "movie", title: "Doctor Strange", releaseDate: "2016-11-04", runtime: 115, order: 14 },
-      { id: 283995, mediaType: "movie", title: "Guardians of the Galaxy Vol. 2", releaseDate: "2017-05-05", runtime: 136, order: 15 },
-      { id: 339338, mediaType: "movie", title: "Spider-Man: Homecoming", releaseDate: "2017-07-07", runtime: 133, order: 16 },
-      { id: 345911, mediaType: "movie", title: "Thor: Ragnarok", releaseDate: "2017-11-03", runtime: 130, order: 17 },
-      { id: 36647, mediaType: "movie", title: "Black Panther", releaseDate: "2018-02-16", runtime: 134, order: 18 },
-      { id: 299534, mediaType: "movie", title: "Avengers: Infinity War", releaseDate: "2018-04-27", runtime: 149, order: 19 },
-      { id: 350402, mediaType: "movie", title: "Ant-Man and the Wasp", releaseDate: "2018-07-06", runtime: 118, order: 20 },
-      { id: 299536, mediaType: "movie", title: "Captain Marvel", releaseDate: "2019-03-08", runtime: 123, order: 21 },
-      { id: 429622, mediaType: "movie", title: "Avengers: Endgame", releaseDate: "2019-04-26", runtime: 181, order: 22 },
-      { id: 505642, mediaType: "movie", title: "Spider-Man: Far From Home", releaseDate: "2019-07-02", runtime: 129, order: 23 },
-      { id: 522381, mediaType: "movie", title: "Black Widow", releaseDate: "2021-07-09", runtime: 134, order: 24 },
-      { id: 508943, mediaType: "movie", title: "Shang-Chi and the Legend of the Ten Rings", releaseDate: "2021-09-03", runtime: 132, order: 25 },
-      { id: 580489, mediaType: "movie", title: "Eternals", releaseDate: "2021-11-05", runtime: 156, order: 26 },
-      { id: 566525, mediaType: "movie", title: "Spider-Man: No Way Home", releaseDate: "2021-12-17", runtime: 148, order: 27 },
-      { id: 62166, mediaType: "movie", title: "Doctor Strange in the Multiverse of Madness", releaseDate: "2022-05-06", runtime: 126, order: 28 },
-      { id: 436969, mediaType: "movie", title: "Thor: Love and Thunder", releaseDate: "2022-07-08", runtime: 119, order: 29 },
-      { id: 921636, mediaType: "movie", title: "Black Panther: Wakanda Forever", releaseDate: "2022-11-11", runtime: 161, order: 30 },
-      { id: 872585, mediaType: "movie", title: "Ant-Man and the Wasp: Quantumania", releaseDate: "2023-02-17", runtime: 125, order: 31 },
-      { id: 1022789, mediaType: "movie", title: "Guardians of the Galaxy Vol. 3", releaseDate: "2023-05-05", runtime: 150, order: 32 },
-      { id: 848538, mediaType: "movie", title: "The Marvels", releaseDate: "2023-11-10", runtime: 105, order: 33 },
-      { id: 1022789, mediaType: "movie", title: "Deadpool & Wolverine", releaseDate: "2024-07-26", runtime: 128, order: 34 },
-      // MCU TV Series
-      { id: 95557, mediaType: "tv", title: "Agents of S.H.I.E.L.D.", releaseDate: "2013-09-24", episodeCount: 136, episodeRuntime: [43], order: 7 },
-      { id: 63926, mediaType: "tv", title: "Agent Carter", releaseDate: "2015-01-06", episodeCount: 18, episodeRuntime: [42], order: 13 },
-      { id: 60735, mediaType: "tv", title: "Daredevil", releaseDate: "2015-04-10", episodeCount: 39, episodeRuntime: [55], order: 13 },
-      { id: 62693, mediaType: "tv", title: "Jessica Jones", releaseDate: "2015-11-20", episodeCount: 39, episodeRuntime: [50], order: 14 },
-      { id: 62127, mediaType: "tv", title: "Luke Cage", releaseDate: "2016-09-30", episodeCount: 26, episodeRuntime: [50], order: 15 },
-      { id: 63922, mediaType: "tv", title: "Iron Fist", releaseDate: "2017-03-17", episodeCount: 23, episodeRuntime: [50], order: 16 },
-      { id: 63930, mediaType: "tv", title: "The Defenders", releaseDate: "2017-08-18", episodeCount: 8, episodeRuntime: [50], order: 16 },
-      { id: 62688, mediaType: "tv", title: "The Punisher", releaseDate: "2017-11-17", episodeCount: 26, episodeRuntime: [50], order: 17 },
-      { id: 82856, mediaType: "tv", title: "WandaVision", releaseDate: "2021-01-15", episodeCount: 9, episodeRuntime: [35, 45], order: 24 },
-      { id: 91997, mediaType: "tv", title: "The Falcon and the Winter Soldier", releaseDate: "2021-03-19", episodeCount: 6, episodeRuntime: [50], order: 24 },
-      { id: 88329, mediaType: "tv", title: "Loki", releaseDate: "2021-06-09", episodeCount: 12, episodeRuntime: [45], order: 24 },
-      { id: 92782, mediaType: "tv", title: "What If...?", releaseDate: "2021-08-11", episodeCount: 18, episodeRuntime: [35], order: 25 },
-      { id: 95057, mediaType: "tv", title: "Hawkeye", releaseDate: "2021-11-24", episodeCount: 6, episodeRuntime: [45], order: 25 },
-      { id: 84958, mediaType: "tv", title: "Moon Knight", releaseDate: "2022-03-30", episodeCount: 6, episodeRuntime: [45], order: 28 },
-      { id: 84958, mediaType: "tv", title: "Ms. Marvel", releaseDate: "2022-06-08", episodeCount: 6, episodeRuntime: [40], order: 29 },
-      { id: 96810, mediaType: "tv", title: "She-Hulk: Attorney at Law", releaseDate: "2022-08-18", episodeCount: 9, episodeRuntime: [35], order: 29 },
-      { id: 119951, mediaType: "tv", title: "Secret Invasion", releaseDate: "2023-06-21", episodeCount: 6, episodeRuntime: [50], order: 31 },
-      { id: 100423, mediaType: "tv", title: "Loki Season 2", releaseDate: "2023-10-05", episodeCount: 6, episodeRuntime: [45], order: 32 },
-      { id: 120585, mediaType: "tv", title: "Echo", releaseDate: "2024-01-09", episodeCount: 5, episodeRuntime: [40], order: 33 },
-      { id: 121559, mediaType: "tv", title: "X-Men '97", releaseDate: "2024-03-20", episodeCount: 10, episodeRuntime: [25], order: 34 },
-    ],
-    subUniverses: [
-      {
-        id: "marvel-spiderman",
-        name: "Spider-Man Universe",
-        description: "Spider-Man films and related content",
-        media: [
-          { id: 557, mediaType: "movie", title: "Spider-Man", releaseDate: "2002-05-03", runtime: 121, order: 1 },
-          { id: 558, mediaType: "movie", title: "Spider-Man 2", releaseDate: "2004-06-30", runtime: 127, order: 2 },
-          { id: 559, mediaType: "movie", title: "Spider-Man 3", releaseDate: "2007-05-04", runtime: 139, order: 3 },
-          { id: 18785, mediaType: "movie", title: "The Amazing Spider-Man", releaseDate: "2012-07-03", runtime: 136, order: 4 },
-          { id: 1930, mediaType: "movie", title: "The Amazing Spider-Man 2", releaseDate: "2014-05-02", runtime: 142, order: 5 },
-          { id: 315162, mediaType: "movie", title: "Spider-Man: Homecoming", releaseDate: "2017-07-07", runtime: 133, order: 6 },
-          { id: 505642, mediaType: "movie", title: "Spider-Man: Far From Home", releaseDate: "2019-07-02", runtime: 129, order: 7 },
-          { id: 566525, mediaType: "movie", title: "Spider-Man: No Way Home", releaseDate: "2021-12-17", runtime: 148, order: 8 },
-          { id: 616037, mediaType: "movie", title: "Spider-Man: Across the Spider-Verse", releaseDate: "2023-06-02", runtime: 140, order: 9 },
-          { id: 567809, mediaType: "movie", title: "Venom", releaseDate: "2018-10-05", runtime: 112, order: 6 },
-          { id: 581726, mediaType: "movie", title: "Venom: Let There Be Carnage", releaseDate: "2021-10-01", runtime: 97, order: 8 },
-        ],
-      },
-      {
-        id: "marvel-xmen",
-        name: "X-Men Universe",
-        description: "X-Men films and series",
-        media: [
-          { id: 4496, mediaType: "movie", title: "X-Men", releaseDate: "2000-07-14", runtime: 104, order: 1 },
-          { id: 559, mediaType: "movie", title: "X2", releaseDate: "2003-05-02", runtime: 133, order: 2 },
-          { id: 558, mediaType: "movie", title: "X-Men: The Last Stand", releaseDate: "2006-05-26", runtime: 104, order: 3 },
-          { id: 18785, mediaType: "movie", title: "X-Men Origins: Wolverine", releaseDate: "2009-05-01", runtime: 107, order: 4 },
-          { id: 1930, mediaType: "movie", title: "X-Men: First Class", releaseDate: "2011-06-03", runtime: 132, order: 5 },
-          { id: 315162, mediaType: "movie", title: "The Wolverine", releaseDate: "2013-07-26", runtime: 126, order: 6 },
-          { id: 345911, mediaType: "movie", title: "X-Men: Days of Future Past", releaseDate: "2014-05-23", runtime: 132, order: 7 },
-          { id: 36647, mediaType: "movie", title: "Deadpool", releaseDate: "2016-02-12", runtime: 108, order: 8 },
-          { id: 299534, mediaType: "movie", title: "X-Men: Apocalypse", releaseDate: "2016-05-27", runtime: 144, order: 9 },
-          { id: 350402, mediaType: "movie", title: "Logan", releaseDate: "2017-03-03", runtime: 137, order: 10 },
-          { id: 505642, mediaType: "movie", title: "Deadpool 2", releaseDate: "2018-05-18", runtime: 119, order: 11 },
-          { id: 522381, mediaType: "movie", title: "Dark Phoenix", releaseDate: "2019-06-07", runtime: 114, order: 12 },
-          { id: 566525, mediaType: "movie", title: "The New Mutants", releaseDate: "2020-08-28", runtime: 98, order: 13 },
-          { id: 121559, mediaType: "tv", title: "X-Men: The Animated Series", releaseDate: "1992-10-31", episodeCount: 76, episodeRuntime: [22], order: 0 },
-          { id: 121559, mediaType: "tv", title: "X-Men '97", releaseDate: "2024-03-20", episodeCount: 10, episodeRuntime: [25], order: 14 },
-        ],
-      },
-      {
-        id: "marvel-ff",
-        name: "Fantastic Four Universe",
-        description: "Fantastic Four films",
-        media: [
-          { id: 4496, mediaType: "movie", title: "Fantastic Four", releaseDate: "2005-07-08", runtime: 106, order: 1 },
-          { id: 559, mediaType: "movie", title: "Fantastic Four: Rise of the Silver Surfer", releaseDate: "2007-06-15", runtime: 92, order: 2 },
-          { id: 18785, mediaType: "movie", title: "Fantastic Four", releaseDate: "2015-08-07", runtime: 100, order: 3 },
-        ],
-      },
-    ],
+    description: "The sprawling superhero saga spanning dozens of films and Disney+ series, from Iron Man to the multiverse.",
+    collections: [86311],
+    tv: [85271, 88396, 84958, 114053, 88329, 92749, 92782, 114502, 202555, 138501, 100757, 108545, 106990],
   },
   {
     id: "dc",
     name: "DC Universe",
-    description: "The DC Universe (DCU) is an American media franchise and shared universe centered on superhero films and series based on DC Comics.",
-    media: [
-      { id: 27205, mediaType: "movie", title: "Man of Steel", releaseDate: "2013-06-14", runtime: 143, order: 1 },
-      { id: 299534, mediaType: "movie", title: "Batman v Superman: Dawn of Justice", releaseDate: "2016-03-25", runtime: 151, order: 2 },
-      { id: 330459, mediaType: "movie", title: "Suicide Squad", releaseDate: "2016-08-05", runtime: 123, order: 3 },
-      { id: 141052, mediaType: "movie", title: "Wonder Woman", releaseDate: "2017-06-02", runtime: 141, order: 4 },
-      { id: 4496, mediaType: "movie", title: "Justice League", releaseDate: "2017-11-17", runtime: 120, order: 5 },
-      { id: 339338, mediaType: "movie", title: "Aquaman", releaseDate: "2018-12-21", runtime: 143, order: 6 },
-      { id: 36647, mediaType: "movie", title: "Shazam!", releaseDate: "2019-04-05", runtime: 132, order: 7 },
-      { id: 299536, mediaType: "movie", title: "Birds of Prey", releaseDate: "2020-02-07", runtime: 109, order: 8 },
-      { id: 505642, mediaType: "movie", title: "Wonder Woman 1984", releaseDate: "2020-12-25", runtime: 151, order: 9 },
-      { id: 522381, mediaType: "movie", title: "The Suicide Squad", releaseDate: "2021-08-05", runtime: 132, order: 10 },
-      { id: 566525, mediaType: "movie", title: "Black Adam", releaseDate: "2022-10-21", runtime: 125, order: 11 },
-      { id: 62166, mediaType: "movie", title: "The Flash", releaseDate: "2023-06-16", runtime: 144, order: 12 },
-      { id: 436969, mediaType: "movie", title: "Blue Beetle", releaseDate: "2023-08-18", runtime: 127, order: 13 },
-      { id: 872585, mediaType: "movie", title: "Aquaman and the Lost Kingdom", releaseDate: "2023-12-22", runtime: 124, order: 14 },
-      // DC TV Series
-      { id: 60735, mediaType: "tv", title: "Arrow", releaseDate: "2012-10-10", episodeCount: 170, episodeRuntime: [42], order: 0 },
-      { id: 141052, mediaType: "tv", title: "The Flash", releaseDate: "2014-10-07", episodeCount: 184, episodeRuntime: [43], order: 2 },
-      { id: 60725, mediaType: "tv", title: "Gotham", releaseDate: "2014-09-22", episodeCount: 100, episodeRuntime: [43], order: 0 },
-      { id: 62693, mediaType: "tv", title: "Supergirl", releaseDate: "2015-10-26", episodeCount: 126, episodeRuntime: [42], order: 4 },
-      { id: 62127, mediaType: "tv", title: "Legends of Tomorrow", releaseDate: "2016-01-21", episodeCount: 110, episodeRuntime: [42], order: 3 },
-      { id: 63922, mediaType: "tv", title: "Lucifer", releaseDate: "2016-01-25", episodeCount: 93, episodeRuntime: [45], order: 0 },
-      { id: 63930, mediaType: "tv", title: "Black Lightning", releaseDate: "2018-01-16", episodeCount: 58, episodeRuntime: [42], order: 7 },
-      { id: 82856, mediaType: "tv", title: "Doom Patrol", releaseDate: "2019-02-15", episodeCount: 46, episodeRuntime: [50], order: 0 },
-      { id: 91997, mediaType: "tv", title: "Titans", releaseDate: "2018-10-12", episodeCount: 49, episodeRuntime: [45], order: 0 },
-      { id: 88329, mediaType: "tv", title: "Stargirl", releaseDate: "2020-05-18", episodeCount: 39, episodeRuntime: [45], order: 0 },
-      { id: 92782, mediaType: "tv", title: "Superman & Lois", releaseDate: "2021-02-23", episodeCount: 45, episodeRuntime: [42], order: 1 },
-      { id: 95057, mediaType: "tv", title: "Peacemaker", releaseDate: "2022-01-13", episodeCount: 16, episodeRuntime: [45], order: 10 },
-      { id: 119951, mediaType: "tv", title: "The Penguin", releaseDate: "2024-09-19", episodeCount: 8, episodeRuntime: [60], order: 15 },
-    ],
-    subUniverses: [
-      {
-        id: "dc-batman",
-        name: "Batman Universe",
-        description: "Batman films and series",
-        media: [
-          { id: 272, mediaType: "movie", title: "Batman", releaseDate: "1989-06-23", runtime: 126, order: 1 },
-          { id: 299534, mediaType: "movie", title: "Batman Returns", releaseDate: "1992-06-19", runtime: 126, order: 2 },
-          { id: 330459, mediaType: "movie", title: "Batman Forever", releaseDate: "1995-06-16", runtime: 122, order: 3 },
-          { id: 141052, mediaType: "movie", title: "Batman & Robin", releaseDate: "1997-06-20", runtime: 125, order: 4 },
-          { id: 4496, mediaType: "movie", title: "Batman Begins", releaseDate: "2005-06-15", runtime: 140, order: 5 },
-          { id: 155, mediaType: "movie", title: "The Dark Knight", releaseDate: "2008-07-18", runtime: 152, order: 6 },
-          { id: 49026, mediaType: "movie", title: "The Dark Knight Rises", releaseDate: "2012-07-20", runtime: 165, order: 7 },
-          { id: 414906, mediaType: "movie", title: "The Batman", releaseDate: "2022-03-04", runtime: 176, order: 8 },
-          { id: 60725, mediaType: "tv", title: "Gotham", releaseDate: "2014-09-22", episodeCount: 100, episodeRuntime: [43], order: 0 },
-          { id: 119951, mediaType: "tv", title: "The Penguin", releaseDate: "2024-09-19", episodeCount: 8, episodeRuntime: [60], order: 9 },
-        ],
-      },
-      {
-        id: "dc-superman",
-        name: "Superman Universe",
-        description: "Superman films and series",
-        media: [
-          { id: 11104, mediaType: "movie", title: "Superman", releaseDate: "1978-12-15", runtime: 143, order: 1 },
-          { id: 11105, mediaType: "movie", title: "Superman II", releaseDate: "1980-06-19", runtime: 127, order: 2 },
-          { id: 11106, mediaType: "movie", title: "Superman III", releaseDate: "1983-06-17", runtime: 123, order: 3 },
-          { id: 11107, mediaType: "movie", title: "Superman IV: The Quest for Peace", releaseDate: "1987-07-24", runtime: 90, order: 4 },
-          { id: 11108, mediaType: "movie", title: "Superman Returns", releaseDate: "2006-06-28", runtime: 154, order: 5 },
-          { id: 27205, mediaType: "movie", title: "Man of Steel", releaseDate: "2013-06-14", runtime: 143, order: 6 },
-          { id: 92782, mediaType: "tv", title: "Superman & Lois", releaseDate: "2021-02-23", episodeCount: 45, episodeRuntime: [42], order: 7 },
-        ],
-      },
-    ],
+    description: "DC's interconnected films and shows - Batman, Superman, Wonder Woman and beyond.",
+    collections: [263, 297152, 531242, 556, 94859],
+    tv: [60735, 62688, 1412, 62643, 89247, 71663, 100757],
   },
   {
     id: "star-wars",
-    name: "Star Wars Universe",
-    description: "The Star Wars franchise encompasses multiple film trilogies, spin-offs, and television series set in a galaxy far, far away.",
-    media: [
-      // Prequel Trilogy
-      { id: 10, mediaType: "movie", title: "Star Wars: Episode I - The Phantom Menace", releaseDate: "1999-05-19", runtime: 136, order: 1 },
-      { id: 11, mediaType: "movie", title: "Star Wars: Episode II - Attack of the Clones", releaseDate: "2002-05-16", runtime: 142, order: 2 },
-      { id: 12, mediaType: "movie", title: "Star Wars: Episode III - Revenge of the Sith", releaseDate: "2005-05-19", runtime: 140, order: 3 },
-      // Original Trilogy
-      { id: 1, mediaType: "movie", title: "Star Wars: Episode IV - A New Hope", releaseDate: "1977-05-25", runtime: 121, order: 4 },
-      { id: 2, mediaType: "movie", title: "Star Wars: Episode V - The Empire Strikes Back", releaseDate: "1980-05-20", runtime: 124, order: 5 },
-      { id: 3, mediaType: "movie", title: "Star Wars: Episode VI - Return of the Jedi", releaseDate: "1983-05-25", runtime: 131, order: 6 },
-      // Sequel Trilogy
-      { id: 140607, mediaType: "movie", title: "Star Wars: Episode VII - The Force Awakens", releaseDate: "2015-12-18", runtime: 138, order: 7 },
-      { id: 141602, mediaType: "movie", title: "Star Wars: Episode VIII - The Last Jedi", releaseDate: "2017-12-15", runtime: 152, order: 8 },
-      { id: 181812, mediaType: "movie", title: "Star Wars: Episode IX - The Rise of Skywalker", releaseDate: "2019-12-20", runtime: 142, order: 9 },
-      // Standalone films
-      { id: 330459, mediaType: "movie", title: "Rogue One: A Star Wars Story", releaseDate: "2016-12-16", runtime: 133, order: 6 },
-      { id: 377720, mediaType: "movie", title: "Solo: A Star Wars Story", releaseDate: "2018-05-25", runtime: 135, order: 7 },
-      // TV Series
-      { id: 60808, mediaType: "tv", title: "The Clone Wars", releaseDate: "2008-10-03", episodeCount: 133, episodeRuntime: [22], order: 2 },
-      { id: 60825, mediaType: "tv", title: "Star Wars Rebels", releaseDate: "2014-10-14", episodeCount: 75, episodeRuntime: [22], order: 6 },
-      { id: 82856, mediaType: "tv", title: "The Mandalorian", releaseDate: "2019-11-12", episodeCount: 24, episodeRuntime: [40], order: 7 },
-      { id: 92782, mediaType: "tv", title: "The Book of Boba Fett", releaseDate: "2021-12-29", episodeCount: 7, episodeRuntime: [45], order: 8 },
-      { id: 95057, mediaType: "tv", title: "Obi-Wan Kenobi", releaseDate: "2022-05-27", episodeCount: 6, episodeRuntime: [50], order: 5 },
-      { id: 119951, mediaType: "tv", title: "Andor", releaseDate: "2022-09-21", episodeCount: 24, episodeRuntime: [50], order: 6 },
-      { id: 121559, mediaType: "tv", title: "Ahsoka", releaseDate: "2023-08-22", episodeCount: 8, episodeRuntime: [45], order: 8 },
-      { id: 122555, mediaType: "tv", title: "Star Wars: Skeleton Crew", releaseDate: "2024-12-03", episodeCount: 8, episodeRuntime: [45], order: 9 },
-    ],
-    subUniverses: [
-      {
-        id: "star-wars-skywalker",
-        name: "Skywalker Saga",
-        description: "The main Star Wars film saga following the Skywalker family",
-        media: [
-          { id: 1, mediaType: "movie", title: "Star Wars: Episode IV - A New Hope", releaseDate: "1977-05-25", runtime: 121, order: 1 },
-          { id: 2, mediaType: "movie", title: "Star Wars: Episode V - The Empire Strikes Back", releaseDate: "1980-05-20", runtime: 124, order: 2 },
-          { id: 3, mediaType: "movie", title: "Star Wars: Episode VI - Return of the Jedi", releaseDate: "1983-05-25", runtime: 131, order: 3 },
-          { id: 10, mediaType: "movie", title: "Star Wars: Episode I - The Phantom Menace", releaseDate: "1999-05-19", runtime: 136, order: 4 },
-          { id: 11, mediaType: "movie", title: "Star Wars: Episode II - Attack of the Clones", releaseDate: "2002-05-16", runtime: 142, order: 5 },
-          { id: 12, mediaType: "movie", title: "Star Wars: Episode III - Revenge of the Sith", releaseDate: "2005-05-19", runtime: 140, order: 6 },
-          { id: 140607, mediaType: "movie", title: "Star Wars: Episode VII - The Force Awakens", releaseDate: "2015-12-18", runtime: 138, order: 7 },
-          { id: 141602, mediaType: "movie", title: "Star Wars: Episode VIII - The Last Jedi", releaseDate: "2017-12-15", runtime: 152, order: 8 },
-          { id: 181812, mediaType: "movie", title: "Star Wars: Episode IX - The Rise of Skywalker", releaseDate: "2019-12-20", runtime: 142, order: 9 },
-        ],
-      },
-      {
-        id: "star-wars-mando",
-        name: "Mandalorian Era",
-        description: "Content set in the Mandalorian timeline",
-        media: [
-          { id: 82856, mediaType: "tv", title: "The Mandalorian", releaseDate: "2019-11-12", episodeCount: 24, episodeRuntime: [40], order: 1 },
-          { id: 92782, mediaType: "tv", title: "The Book of Boba Fett", releaseDate: "2021-12-29", episodeCount: 7, episodeRuntime: [45], order: 2 },
-          { id: 121559, mediaType: "tv", title: "Ahsoka", releaseDate: "2023-08-22", episodeCount: 8, episodeRuntime: [45], order: 3 },
-        ],
-      },
-    ],
+    name: "Star Wars",
+    description: "The Skywalker saga, spin-off films, and the expanding galaxy of Disney+ series.",
+    collections: [10, 131312],
+    tv: [82856, 83867, 92830, 114461, 100088, 202883, 114502],
   },
   {
     id: "harry-potter",
     name: "Wizarding World",
-    description: "The Wizarding World is a fantasy media franchise centered on the Harry Potter film series and its prequel series Fantastic Beasts.",
-    media: [
-      { id: 671, mediaType: "movie", title: "Harry Potter and the Philosopher's Stone", releaseDate: "2001-11-16", runtime: 152, order: 1 },
-      { id: 672, mediaType: "movie", title: "Harry Potter and the Chamber of Secrets", releaseDate: "2002-11-15", runtime: 161, order: 2 },
-      { id: 673, mediaType: "movie", title: "Harry Potter and the Prisoner of Azkaban", releaseDate: "2004-05-31", runtime: 142, order: 3 },
-      { id: 674, mediaType: "movie", title: "Harry Potter and the Goblet of Fire", releaseDate: "2005-11-18", runtime: 157, order: 4 },
-      { id: 675, mediaType: "movie", title: "Harry Potter and the Order of the Phoenix", releaseDate: "2007-07-11", runtime: 138, order: 5 },
-      { id: 676, mediaType: "movie", title: "Harry Potter and the Half-Blood Prince", releaseDate: "2009-07-15", runtime: 153, order: 6 },
-      { id: 677, mediaType: "movie", title: "Harry Potter and the Deathly Hallows: Part 1", releaseDate: "2010-11-19", runtime: 146, order: 7 },
-      { id: 678, mediaType: "movie", title: "Harry Potter and the Deathly Hallows: Part 2", releaseDate: "2011-07-15", runtime: 130, order: 8 },
-      { id: 338952, mediaType: "movie", title: "Fantastic Beasts and Where to Find Them", releaseDate: "2016-11-18", runtime: 133, order: 0 },
-      { id: 339338, mediaType: "movie", title: "Fantastic Beasts: The Crimes of Grindelwald", releaseDate: "2018-11-16", runtime: 134, order: 1 },
-      { id: 436969, mediaType: "movie", title: "Fantastic Beasts: The Secrets of Dumbledore", releaseDate: "2022-04-15", runtime: 142, order: 2 },
-      // TV Series
-      { id: 121559, mediaType: "tv", title: "Harry Potter TV Series", releaseDate: "2026-01-01", episodeCount: 0, episodeRuntime: [45], order: 9 },
-    ],
-    subUniverses: [
-      {
-        id: "hp-original",
-        name: "Original Harry Potter Series",
-        description: "The original eight-film Harry Potter series",
-        media: [
-          { id: 671, mediaType: "movie", title: "Harry Potter and the Philosopher's Stone", releaseDate: "2001-11-16", runtime: 152, order: 1 },
-          { id: 672, mediaType: "movie", title: "Harry Potter and the Chamber of Secrets", releaseDate: "2002-11-15", runtime: 161, order: 2 },
-          { id: 673, mediaType: "movie", title: "Harry Potter and the Prisoner of Azkaban", releaseDate: "2004-05-31", runtime: 142, order: 3 },
-          { id: 674, mediaType: "movie", title: "Harry Potter and the Goblet of Fire", releaseDate: "2005-11-18", runtime: 157, order: 4 },
-          { id: 675, mediaType: "movie", title: "Harry Potter and the Order of the Phoenix", releaseDate: "2007-07-11", runtime: 138, order: 5 },
-          { id: 676, mediaType: "movie", title: "Harry Potter and the Half-Blood Prince", releaseDate: "2009-07-15", runtime: 153, order: 6 },
-          { id: 677, mediaType: "movie", title: "Harry Potter and the Deathly Hallows: Part 1", releaseDate: "2010-11-19", runtime: 146, order: 7 },
-          { id: 678, mediaType: "movie", title: "Harry Potter and the Deathly Hallows: Part 2", releaseDate: "2011-07-15", runtime: 130, order: 8 },
-        ],
-      },
-      {
-        id: "hp-fantastic-beasts",
-        name: "Fantastic Beasts Series",
-        description: "The Fantastic Beasts prequel series",
-        media: [
-          { id: 338952, mediaType: "movie", title: "Fantastic Beasts and Where to Find Them", releaseDate: "2016-11-18", runtime: 133, order: 1 },
-          { id: 339338, mediaType: "movie", title: "Fantastic Beasts: The Crimes of Grindelwald", releaseDate: "2018-11-16", runtime: 134, order: 2 },
-          { id: 436969, mediaType: "movie", title: "Fantastic Beasts: The Secrets of Dumbledore", releaseDate: "2022-04-15", runtime: 142, order: 3 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "jurassic-park",
-    name: "Jurassic Park Universe",
-    description: "The Jurassic Park franchise focuses on cloned dinosaurs and the consequences of bringing them back to life.",
-    media: [
-      { id: 348, mediaType: "movie", title: "Jurassic Park", releaseDate: "1993-06-11", runtime: 127, order: 1 },
-      { id: 349, mediaType: "movie", title: "The Lost World: Jurassic Park", releaseDate: "1997-05-23", runtime: 129, order: 2 },
-      { id: 350, mediaType: "movie", title: "Jurassic Park III", releaseDate: "2001-07-18", runtime: 92, order: 3 },
-      { id: 135397, mediaType: "movie", title: "Jurassic World", releaseDate: "2015-06-12", runtime: 124, order: 4 },
-      { id: 350402, mediaType: "movie", title: "Jurassic World: Fallen Kingdom", releaseDate: "2018-06-22", runtime: 128, order: 5 },
-      { id: 505642, mediaType: "movie", title: "Jurassic World Dominion", releaseDate: "2022-06-10", runtime: 147, order: 6 },
-      { id: 82856, mediaType: "tv", title: "Jurassic World: Camp Cretaceous", releaseDate: "2020-09-18", episodeCount: 49, episodeRuntime: [24], order: 4 },
-      { id: 92782, mediaType: "tv", title: "Jurassic World: Chaos Theory", releaseDate: "2024-05-24", episodeCount: 10, episodeRuntime: [25], order: 6 },
-    ],
-  },
-  {
-    id: "fast-and-furious",
-    name: "Fast & Furious Universe",
-    description: "The Fast & Furious franchise focuses on street racing, heists, and espionage.",
-    media: [
-      { id: 348, mediaType: "movie", title: "The Fast and the Furious", releaseDate: "2001-06-22", runtime: 106, order: 1 },
-      { id: 349, mediaType: "movie", title: "2 Fast 2 Furious", releaseDate: "2003-06-06", runtime: 107, order: 2 },
-      { id: 350, mediaType: "movie", title: "Tokyo Drift", releaseDate: "2006-06-16", runtime: 104, order: 3 },
-      { id: 351, mediaType: "movie", title: "Fast & Furious", releaseDate: "2009-04-03", runtime: 107, order: 4 },
-      { id: 352, mediaType: "movie", title: "Fast Five", releaseDate: "2011-04-29", runtime: 130, order: 5 },
-      { id: 353, mediaType: "movie", title: "Fast & Furious 6", releaseDate: "2013-05-24", runtime: 130, order: 6 },
-      { id: 354, mediaType: "movie", title: "Furious 7", releaseDate: "2015-04-03", runtime: 137, order: 7 },
-      { id: 355, mediaType: "movie", title: "The Fate of the Furious", releaseDate: "2017-04-14", runtime: 136, order: 8 },
-      { id: 356, mediaType: "movie", title: "F9: The Fast Saga", releaseDate: "2021-06-25", runtime: 143, order: 9 },
-      { id: 357, mediaType: "movie", title: "Fast X", releaseDate: "2023-05-19", runtime: 141, order: 10 },
-      { id: 358, mediaType: "movie", title: "Fast & Furious: Hobbs & Shaw", releaseDate: "2019-08-02", runtime: 137, order: 8 },
-    ],
-    subUniverses: [
-      {
-        id: "faf-hobbs-shaw",
-        name: "Hobbs & Shaw Spin-offs",
-        description: "Spin-off films focusing on Hobbs and Shaw",
-        media: [
-          { id: 358, mediaType: "movie", title: "Fast & Furious: Hobbs & Shaw", releaseDate: "2019-08-02", runtime: 137, order: 1 },
-        ],
-      },
-    ],
+    description: "Harry Potter, Fantastic Beasts, and the magical world of Hogwarts.",
+    collections: [1241, 435259],
   },
   {
     id: "middle-earth",
-    name: "Middle-earth Universe",
-    description: "The Middle-earth universe encompasses J.R.R. Tolkien's fantasy world brought to life in film.",
-    media: [
-      { id: 120, mediaType: "movie", title: "The Lord of the Rings: The Fellowship of the Ring", releaseDate: "2001-12-19", runtime: 178, order: 1 },
-      { id: 121, mediaType: "movie", title: "The Lord of the Rings: The Two Towers", releaseDate: "2002-12-18", runtime: 179, order: 2 },
-      { id: 122, mediaType: "movie", title: "The Lord of the Rings: The Return of the King", releaseDate: "2003-12-17", runtime: 201, order: 3 },
-      { id: 121, mediaType: "movie", title: "The Hobbit: An Unexpected Journey", releaseDate: "2012-12-14", runtime: 169, order: 0 },
-      { id: 122, mediaType: "movie", title: "The Hobbit: The Desolation of Smaug", releaseDate: "2013-12-13", runtime: 161, order: 1 },
-      { id: 123, mediaType: "movie", title: "The Hobbit: The Battle of the Five Armies", releaseDate: "2014-12-17", runtime: 144, order: 2 },
-      { id: 92782, mediaType: "tv", title: "The Lord of the Rings: The Rings of Power", releaseDate: "2022-09-02", episodeCount: 16, episodeRuntime: [60], order: 4 },
-    ],
-    subUniverses: [
-      {
-        id: "lotr",
-        name: "The Lord of the Rings",
-        description: "The original Lord of the Rings trilogy",
-        media: [
-          { id: 120, mediaType: "movie", title: "The Lord of the Rings: The Fellowship of the Ring", releaseDate: "2001-12-19", runtime: 178, order: 1 },
-          { id: 121, mediaType: "movie", title: "The Lord of the Rings: The Two Towers", releaseDate: "2002-12-18", runtime: 179, order: 2 },
-          { id: 122, mediaType: "movie", title: "The Lord of the Rings: The Return of the King", releaseDate: "2003-12-17", runtime: 201, order: 3 },
-        ],
-      },
-      {
-        id: "hobbit",
-        name: "The Hobbit",
-        description: "The Hobbit prequel trilogy",
-        media: [
-          { id: 121, mediaType: "movie", title: "The Hobbit: An Unexpected Journey", releaseDate: "2012-12-14", runtime: 169, order: 1 },
-          { id: 122, mediaType: "movie", title: "The Hobbit: The Desolation of Smaug", releaseDate: "2013-12-13", runtime: 161, order: 2 },
-          { id: 123, mediaType: "movie", title: "The Hobbit: The Battle of the Five Armies", releaseDate: "2014-12-17", runtime: 144, order: 3 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "james-bond",
-    name: "James Bond Universe",
-    description: "The James Bond film series focuses on the fictional British Secret Service agent James Bond.",
-    media: [
-      { id: 672, mediaType: "movie", title: "Dr. No", releaseDate: "1962-10-05", runtime: 110, order: 1 },
-      { id: 673, mediaType: "movie", title: "From Russia with Love", releaseDate: "1963-10-10", runtime: 118, order: 2 },
-      { id: 674, mediaType: "movie", title: "Goldfinger", releaseDate: "1964-09-17", runtime: 110, order: 3 },
-      { id: 675, mediaType: "movie", title: "Thunderball", releaseDate: "1965-12-22", runtime: 130, order: 4 },
-      { id: 676, mediaType: "movie", title: "You Only Live Twice", releaseDate: "1967-06-13", runtime: 117, order: 5 },
-      { id: 677, mediaType: "movie", title: "On Her Majesty's Secret Service", releaseDate: "1969-12-18", runtime: 142, order: 6 },
-      { id: 678, mediaType: "movie", title: "Diamonds Are Forever", releaseDate: "1971-12-17", runtime: 120, order: 7 },
-      { id: 679, mediaType: "movie", title: "Live and Let Die", releaseDate: "1973-06-27", runtime: 121, order: 8 },
-      { id: 680, mediaType: "movie", title: "The Man with the Golden Gun", releaseDate: "1974-12-19", runtime: 125, order: 9 },
-      { id: 681, mediaType: "movie", title: "The Spy Who Loved Me", releaseDate: "1977-07-28", runtime: 126, order: 10 },
-      { id: 682, mediaType: "movie", title: "Moonraker", releaseDate: "1979-06-29", runtime: 126, order: 11 },
-      { id: 683, mediaType: "movie", title: "For Your Eyes Only", releaseDate: "1981-06-26", runtime: 127, order: 12 },
-      { id: 684, mediaType: "movie", title: "Octopussy", releaseDate: "1983-06-10", runtime: 131, order: 13 },
-      { id: 685, mediaType: "movie", title: "A View to a Kill", releaseDate: "1985-05-24", runtime: 131, order: 14 },
-      { id: 686, mediaType: "movie", title: "The Living Daylights", releaseDate: "1987-07-31", runtime: 130, order: 15 },
-      { id: 687, mediaType: "movie", title: "Licence to Kill", releaseDate: "1989-07-14", runtime: 133, order: 16 },
-      { id: 688, mediaType: "movie", title: "GoldenEye", releaseDate: "1995-11-17", runtime: 130, order: 17 },
-      { id: 689, mediaType: "movie", title: "Tomorrow Never Dies", releaseDate: "1997-12-12", runtime: 119, order: 18 },
-      { id: 690, mediaType: "movie", title: "The World Is Not Enough", releaseDate: "1999-11-19", runtime: 128, order: 19 },
-      { id: 691, mediaType: "movie", title: "Die Another Day", releaseDate: "2002-11-22", runtime: 133, order: 20 },
-      { id: 692, mediaType: "movie", title: "Casino Royale", releaseDate: "2006-11-17", runtime: 144, order: 21 },
-      { id: 693, mediaType: "movie", title: "Quantum of Solace", releaseDate: "2008-11-14", runtime: 106, order: 22 },
-      { id: 694, mediaType: "movie", title: "Skyfall", releaseDate: "2012-10-26", runtime: 143, order: 23 },
-      { id: 695, mediaType: "movie", title: "Spectre", releaseDate: "2015-11-06", runtime: 148, order: 24 },
-      { id: 696, mediaType: "movie", title: "No Time to Die", releaseDate: "2021-10-08", runtime: 163, order: 25 },
-    ],
-  },
-  {
-    id: "godzilla",
-    name: "MonsterVerse",
-    description: "The MonsterVerse is a shared universe featuring Godzilla and other giant monsters.",
-    media: [
-      { id: 76338, mediaType: "movie", title: "Godzilla", releaseDate: "2014-05-16", runtime: 123, order: 1 },
-      { id: 299534, mediaType: "movie", title: "Kong: Skull Island", releaseDate: "2017-03-10", runtime: 118, order: 2 },
-      { id: 345911, mediaType: "movie", title: "Godzilla: King of the Monsters", releaseDate: "2019-05-31", runtime: 132, order: 3 },
-      { id: 429622, mediaType: "movie", title: "Godzilla vs. Kong", releaseDate: "2021-03-31", runtime: 113, order: 4 },
-      { id: 566525, mediaType: "movie", title: "Godzilla x Kong: The New Empire", releaseDate: "2024-03-29", runtime: 115, order: 5 },
-      { id: 82856, mediaType: "tv", title: "Monarch: Legacy of Monsters", releaseDate: "2024-11-17", episodeCount: 10, episodeRuntime: [45], order: 4 },
-    ],
-    subUniverses: [
-      {
-        id: "godzilla-films",
-        name: "Godzilla Films",
-        description: "Godzilla-focused films",
-        media: [
-          { id: 76338, mediaType: "movie", title: "Godzilla", releaseDate: "2014-05-16", runtime: 123, order: 1 },
-          { id: 345911, mediaType: "movie", title: "Godzilla: King of the Monsters", releaseDate: "2019-05-31", runtime: 132, order: 2 },
-          { id: 429622, mediaType: "movie", title: "Godzilla vs. Kong", releaseDate: "2021-03-31", runtime: 113, order: 3 },
-          { id: 566525, mediaType: "movie", title: "Godzilla x Kong: The New Empire", releaseDate: "2024-03-29", runtime: 115, order: 4 },
-        ],
-      },
-      {
-        id: "kong-films",
-        name: "Kong Films",
-        description: "King Kong-focused films",
-        media: [
-          { id: 299534, mediaType: "movie", title: "Kong: Skull Island", releaseDate: "2017-03-10", runtime: 118, order: 1 },
-          { id: 429622, mediaType: "movie", title: "Godzilla vs. Kong", releaseDate: "2021-03-31", runtime: 113, order: 2 },
-          { id: 566525, mediaType: "movie", title: "Godzilla x Kong: The New Empire", releaseDate: "2024-03-29", runtime: 115, order: 3 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "transformers",
-    name: "Transformers Universe",
-    description: "The Transformers franchise focuses on alien robots that can transform into vehicles and machines.",
-    media: [
-      { id: 18785, mediaType: "movie", title: "Transformers", releaseDate: "2007-07-04", runtime: 144, order: 1 },
-      { id: 1930, mediaType: "movie", title: "Transformers: Revenge of the Fallen", releaseDate: "2009-06-24", runtime: 150, order: 2 },
-      { id: 4496, mediaType: "movie", title: "Transformers: Dark of the Moon", releaseDate: "2011-06-29", runtime: 154, order: 3 },
-      { id: 557, mediaType: "movie", title: "Transformers: Age of Extinction", releaseDate: "2014-06-27", runtime: 165, order: 4 },
-      { id: 558, mediaType: "movie", title: "Transformers: The Last Knight", releaseDate: "2017-06-21", runtime: 130, order: 5 },
-      { id: 559, mediaType: "movie", title: "Bumblebee", releaseDate: "2018-12-21", runtime: 114, order: 6 },
-      { id: 616037, mediaType: "movie", title: "Transformers: Rise of the Beasts", releaseDate: "2023-06-09", runtime: 127, order: 7 },
-    ],
-  },
-  {
-    id: "pirates",
-    name: "Pirates of the Caribbean",
-    description: "The Pirates of the Caribbean franchise follows the adventures of Captain Jack Sparrow.",
-    media: [
-      { id: 22, mediaType: "movie", title: "Pirates of the Caribbean: The Curse of the Black Pearl", releaseDate: "2003-07-09", runtime: 143, order: 1 },
-      { id: 58, mediaType: "movie", title: "Pirates of the Caribbean: Dead Man's Chest", releaseDate: "2006-07-07", runtime: 151, order: 2 },
-      { id: 585, mediaType: "movie", title: "Pirates of the Caribbean: At World's End", releaseDate: "2007-05-25", runtime: 169, order: 3 },
-      { id: 27205, mediaType: "movie", title: "Pirates of the Caribbean: On Stranger Tides", releaseDate: "2011-05-20", runtime: 137, order: 4 },
-      { id: 299534, mediaType: "movie", title: "Pirates of the Caribbean: Dead Men Tell No Tales", releaseDate: "2017-05-26", runtime: 129, order: 5 },
-    ],
-  },
-  {
-    id: "alien",
-    name: "Alien Universe",
-    description: "The Alien franchise focuses on the xenomorph species and humanity's encounters with them.",
-    media: [
-      { id: 348, mediaType: "movie", title: "Alien", releaseDate: "1979-05-25", runtime: 117, order: 1 },
-      { id: 349, mediaType: "movie", title: "Aliens", releaseDate: "1986-07-18", runtime: 137, order: 2 },
-      { id: 350, mediaType: "movie", title: "Alien 3", releaseDate: "1992-05-22", runtime: 115, order: 3 },
-      { id: 351, mediaType: "movie", title: "Alien Resurrection", releaseDate: "1997-11-26", runtime: 109, order: 4 },
-      { id: 352, mediaType: "movie", title: "Prometheus", releaseDate: "2012-06-08", runtime: 124, order: 0 },
-      { id: 353, mediaType: "movie", title: "Alien: Covenant", releaseDate: "2017-05-19", runtime: 122, order: 1 },
-      { id: 354, mediaType: "movie", title: "Alien: Romulus", releaseDate: "2024-08-16", runtime: 119, order: 5 },
-    ],
-    subUniverses: [
-      {
-        id: "alien-original",
-        name: "Original Alien Quadrilogy",
-        description: "The original four Alien films",
-        media: [
-          { id: 348, mediaType: "movie", title: "Alien", releaseDate: "1979-05-25", runtime: 117, order: 1 },
-          { id: 349, mediaType: "movie", title: "Aliens", releaseDate: "1986-07-18", runtime: 137, order: 2 },
-          { id: 350, mediaType: "movie", title: "Alien 3", releaseDate: "1992-05-22", runtime: 115, order: 3 },
-          { id: 351, mediaType: "movie", title: "Alien Resurrection", releaseDate: "1997-11-26", runtime: 109, order: 4 },
-        ],
-      },
-      {
-        id: "alien-prequels",
-        name: "Prequel Series",
-        description: "The Prometheus and Covenant prequels",
-        media: [
-          { id: 352, mediaType: "movie", title: "Prometheus", releaseDate: "2012-06-08", runtime: 124, order: 1 },
-          { id: 353, mediaType: "movie", title: "Alien: Covenant", releaseDate: "2017-05-19", runtime: 122, order: 2 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "predator",
-    name: "Predator Universe",
-    description: "The Predator franchise focuses on an alien species that hunts humans for sport.",
-    media: [
-      { id: 355, mediaType: "movie", title: "Predator", releaseDate: "1987-06-12", runtime: 107, order: 1 },
-      { id: 356, mediaType: "movie", title: "Predator 2", releaseDate: "1990-11-21", runtime: 108, order: 2 },
-      { id: 357, mediaType: "movie", title: "Predators", releaseDate: "2010-07-09", runtime: 107, order: 3 },
-      { id: 358, mediaType: "movie", title: "The Predator", releaseDate: "2018-09-14", runtime: 107, order: 4 },
-      { id: 359, mediaType: "movie", title: "Prey", releaseDate: "2022-08-05", runtime: 100, order: 5 },
-    ],
-  },
-  {
-    id: "twilight",
-    name: "Twilight Saga",
-    description: "The Twilight Saga is a series of romance fantasy films based on the novels by Stephenie Meyer.",
-    media: [
-      { id: 120, mediaType: "movie", title: "Twilight", releaseDate: "2008-11-21", runtime: 121, order: 1 },
-      { id: 121, mediaType: "movie", title: "The Twilight Saga: New Moon", releaseDate: "2009-11-20", runtime: 130, order: 2 },
-      { id: 122, mediaType: "movie", title: "The Twilight Saga: Eclipse", releaseDate: "2010-06-30", runtime: 124, order: 3 },
-      { id: 123, mediaType: "movie", title: "The Twilight Saga: Breaking Dawn - Part 1", releaseDate: "2011-11-18", runtime: 117, order: 4 },
-      { id: 124, mediaType: "movie", title: "The Twilight Saga: Breaking Dawn - Part 2", releaseDate: "2012-11-16", runtime: 115, order: 5 },
-    ],
-  },
-  {
-    id: "hunger-games",
-    name: "The Hunger Games",
-    description: "The Hunger Games franchise is set in a dystopian future where teenagers fight to the death.",
-    media: [
-      { id: 1396, mediaType: "movie", title: "The Hunger Games", releaseDate: "2012-03-23", runtime: 142, order: 1 },
-      { id: 1399, mediaType: "movie", title: "The Hunger Games: Catching Fire", releaseDate: "2013-11-22", runtime: 146, order: 2 },
-      { id: 1402, mediaType: "movie", title: "The Hunger Games: Mockingjay - Part 1", releaseDate: "2014-11-21", runtime: 123, order: 3 },
-      { id: 1405, mediaType: "movie", title: "The Hunger Games: Mockingjay - Part 2", releaseDate: "2015-11-20", runtime: 137, order: 4 },
-      { id: 92782, mediaType: "tv", title: "The Hunger Games: The Ballad of Songbirds and Snakes", releaseDate: "2023-11-17", runtime: 157, order: 0 },
-    ],
-  },
-  {
-    id: "dune",
-    name: "Dune Universe",
-    description: "The Dune franchise is based on Frank Herbert's science fiction novels set in the distant future.",
-    media: [
-      { id: 238, mediaType: "movie", title: "Dune", releaseDate: "1984-12-14", runtime: 137, order: 1 },
-      { id: 239, mediaType: "movie", title: "Dune: Part Two", releaseDate: "2024-03-01", runtime: 166, order: 2 },
-      { id: 240, mediaType: "movie", title: "Dune: Part One", releaseDate: "2021-10-22", runtime: 155, order: 2 },
-      { id: 92782, mediaType: "tv", title: "Dune: Prophecy", releaseDate: "2024-11-03", episodeCount: 6, episodeRuntime: [60], order: 3 },
-    ],
-  },
-  {
-    id: "mission-impossible",
-    name: "Mission: Impossible",
-    description: "The Mission: Impossible franchise follows the adventures of IMF agent Ethan Hunt.",
-    media: [
-      { id: 945, mediaType: "movie", title: "Mission: Impossible", releaseDate: "1996-05-22", runtime: 110, order: 1 },
-      { id: 946, mediaType: "movie", title: "Mission: Impossible II", releaseDate: "2000-05-24", runtime: 123, order: 2 },
-      { id: 947, mediaType: "movie", title: "Mission: Impossible III", releaseDate: "2006-05-05", runtime: 125, order: 3 },
-      { id: 948, mediaType: "movie", title: "Mission: Impossible - Ghost Protocol", releaseDate: "2011-12-21", runtime: 133, order: 4 },
-      { id: 949, mediaType: "movie", title: "Mission: Impossible - Rogue Nation", releaseDate: "2015-07-31", runtime: 131, order: 5 },
-      { id: 950, mediaType: "movie", title: "Mission: Impossible - Fallout", releaseDate: "2018-07-27", runtime: 147, order: 6 },
-      { id: 951, mediaType: "movie", title: "Mission: Impossible - Dead Reckoning Part One", releaseDate: "2023-07-12", runtime: 163, order: 7 },
-    ],
-  },
-  {
-    id: "john-wick",
-    name: "John Wick",
-    description: "The John Wick franchise follows a retired hitman seeking vengeance.",
-    media: [
-      { id: 299534, mediaType: "movie", title: "John Wick", releaseDate: "2014-10-24", runtime: 101, order: 1 },
-      { id: 345911, mediaType: "movie", title: "John Wick: Chapter 2", releaseDate: "2017-02-10", runtime: 122, order: 2 },
-      { id: 429622, mediaType: "movie", title: "John Wick: Chapter 3 - Parabellum", releaseDate: "2019-05-17", runtime: 131, order: 3 },
-      { id: 566525, mediaType: "movie", title: "John Wick: Chapter 4", releaseDate: "2023-03-24", runtime: 169, order: 4 },
-      { id: 872585, mediaType: "movie", title: "John Wick: Chapter 5", releaseDate: "2025-05-23", runtime: 0, order: 5 },
-      { id: 82856, mediaType: "tv", title: "The Continental: From the World of John Wick", releaseDate: "2023-09-22", episodeCount: 3, episodeRuntime: [90], order: 3 },
-    ],
-  },
-  {
-    id: "matrix",
-    name: "The Matrix",
-    description: "The Matrix franchise is set in a dystopian future where humanity is trapped in a simulated reality.",
-    media: [
-      { id: 603, mediaType: "movie", title: "The Matrix", releaseDate: "1999-03-31", runtime: 136, order: 1 },
-      { id: 604, mediaType: "movie", title: "The Matrix Reloaded", releaseDate: "2003-05-15", runtime: 138, order: 2 },
-      { id: 605, mediaType: "movie", title: "The Matrix Revolutions", releaseDate: "2003-11-05", runtime: 129, order: 3 },
-      { id: 606, mediaType: "movie", title: "The Matrix Resurrections", releaseDate: "2021-12-22", runtime: 148, order: 4 },
-    ],
-  },
-  {
-    id: "terminator",
-    name: "Terminator",
-    description: "The Terminator franchise focuses on a cyborg assassin sent from the future to kill Sarah Connor.",
-    media: [
-      { id: 218, mediaType: "movie", title: "The Terminator", releaseDate: "1984-10-26", runtime: 107, order: 1 },
-      { id: 219, mediaType: "movie", title: "Terminator 2: Judgment Day", releaseDate: "1991-07-03", runtime: 137, order: 2 },
-      { id: 220, mediaType: "movie", title: "Terminator 3: Rise of the Machines", releaseDate: "2003-07-02", runtime: 109, order: 3 },
-      { id: 221, mediaType: "movie", title: "Terminator Salvation", releaseDate: "2009-05-21", runtime: 115, order: 4 },
-      { id: 222, mediaType: "movie", title: "Terminator Genisys", releaseDate: "2015-07-01", runtime: 126, order: 5 },
-      { id: 223, mediaType: "movie", title: "Terminator: Dark Fate", releaseDate: "2019-11-01", runtime: 128, order: 6 },
-    ],
-  },
-  {
-    id: "indiana-jones",
-    name: "Indiana Jones",
-    description: "The Indiana Jones franchise follows the adventures of archaeologist Indiana Jones.",
-    media: [
-      { id: 85, mediaType: "movie", title: "Raiders of the Lost Ark", releaseDate: "1981-06-12", runtime: 115, order: 1 },
-      { id: 87, mediaType: "movie", title: "Indiana Jones and the Temple of Doom", releaseDate: "1984-05-23", runtime: 118, order: 2 },
-      { id: 89, mediaType: "movie", title: "Indiana Jones and the Last Crusade", releaseDate: "1989-05-24", runtime: 127, order: 3 },
-      { id: 90, mediaType: "movie", title: "Indiana Jones and the Kingdom of the Crystal Skull", releaseDate: "2008-05-22", runtime: 122, order: 4 },
-      { id: 91, mediaType: "movie", title: "Indiana Jones and the Dial of Destiny", releaseDate: "2023-06-30", runtime: 154, order: 5 },
-    ],
-  },
-  {
-    id: "rocky",
-    name: "Rocky Universe",
-    description: "The Rocky franchise follows boxer Rocky Balboa and later Adonis Creed.",
-    media: [
-      { id: 1369, mediaType: "movie", title: "Rocky", releaseDate: "1976-12-03", runtime: 120, order: 1 },
-      { id: 1370, mediaType: "movie", title: "Rocky II", releaseDate: "1979-06-15", runtime: 119, order: 2 },
-      { id: 1371, mediaType: "movie", title: "Rocky III", releaseDate: "1982-05-28", runtime: 99, order: 3 },
-      { id: 1372, mediaType: "movie", title: "Rocky IV", releaseDate: "1985-11-27", runtime: 91, order: 4 },
-      { id: 1373, mediaType: "movie", title: "Rocky V", releaseDate: "1990-06-14", runtime: 104, order: 5 },
-      { id: 1374, mediaType: "movie", title: "Rocky Balboa", releaseDate: "2006-12-20", runtime: 102, order: 6 },
-      { id: 1375, mediaType: "movie", title: "Creed", releaseDate: "2015-11-25", runtime: 133, order: 7 },
-      { id: 1376, mediaType: "movie", title: "Creed II", releaseDate: "2018-11-21", runtime: 130, order: 8 },
-      { id: 1377, mediaType: "movie", title: "Creed III", releaseDate: "2023-03-03", runtime: 116, order: 9 },
-    ],
-    subUniverses: [
-      {
-        id: "rocky-creed",
-        name: "Creed Series",
-        description: "The Creed spin-off series",
-        media: [
-          { id: 1375, mediaType: "movie", title: "Creed", releaseDate: "2015-11-25", runtime: 133, order: 1 },
-          { id: 1376, mediaType: "movie", title: "Creed II", releaseDate: "2018-11-21", runtime: 130, order: 2 },
-          { id: 1377, mediaType: "movie", title: "Creed III", releaseDate: "2023-03-03", runtime: 116, order: 3 },
-        ],
-      },
-    ],
-  },
-  {
-    id: "saw",
-    name: "Saw Universe",
-    description: "The Saw franchise focuses on the Jigsaw Killer and his deadly games.",
-    media: [
-      { id: 945, mediaType: "movie", title: "Saw", releaseDate: "2004-10-29", runtime: 103, order: 1 },
-      { id: 946, mediaType: "movie", title: "Saw II", releaseDate: "2005-10-28", runtime: 93, order: 2 },
-      { id: 947, mediaType: "movie", title: "Saw III", releaseDate: "2006-10-27", runtime: 108, order: 3 },
-      { id: 948, mediaType: "movie", title: "Saw IV", releaseDate: "2007-10-26", runtime: 93, order: 4 },
-      { id: 949, mediaType: "movie", title: "Saw V", releaseDate: "2008-10-24", runtime: 92, order: 5 },
-      { id: 950, mediaType: "movie", title: "Saw VI", releaseDate: "2009-10-23", runtime: 90, order: 6 },
-      { id: 951, mediaType: "movie", title: "Saw 3D", releaseDate: "2010-10-29", runtime: 90, order: 7 },
-      { id: 952, mediaType: "movie", title: "Jigsaw", releaseDate: "2017-10-27", runtime: 92, order: 8 },
-      { id: 953, mediaType: "movie", title: "Spiral: From the Book of Saw", releaseDate: "2021-05-14", runtime: 93, order: 9 },
-      { id: 954, mediaType: "movie", title: "Saw X", releaseDate: "2023-09-29", runtime: 118, order: 10 },
-    ],
-  },
-  {
-    id: "final-destination",
-    name: "Final Destination",
-    description: "The Final Destination franchise follows survivors who cheat death and are then hunted by it.",
-    media: [
-      { id: 955, mediaType: "movie", title: "Final Destination", releaseDate: "2000-03-17", runtime: 98, order: 1 },
-      { id: 956, mediaType: "movie", title: "Final Destination 2", releaseDate: "2003-01-31", runtime: 90, order: 2 },
-      { id: 957, mediaType: "movie", title: "Final Destination 3", releaseDate: "2006-02-10", runtime: 93, order: 3 },
-      { id: 958, mediaType: "movie", title: "The Final Destination", releaseDate: "2009-08-28", runtime: 82, order: 4 },
-      { id: 959, mediaType: "movie", title: "Final Destination 5", releaseDate: "2011-08-12", runtime: 92, order: 5 },
-    ],
-  },
-  {
-    id: "scream",
-    name: "Scream Universe",
-    description: "The Scream franchise follows Sidney Prescott and her encounters with Ghostface killers.",
-    media: [
-      { id: 960, mediaType: "movie", title: "Scream", releaseDate: "1996-12-20", runtime: 111, order: 1 },
-      { id: 961, mediaType: "movie", title: "Scream 2", releaseDate: "1997-12-12", runtime: 120, order: 2 },
-      { id: 962, mediaType: "movie", title: "Scream 3", releaseDate: "2000-02-04", runtime: 116, order: 3 },
-      { id: 963, mediaType: "movie", title: "Scream 4", releaseDate: "2011-04-15", runtime: 111, order: 4 },
-      { id: 964, mediaType: "movie", title: "Scream", releaseDate: "2022-01-14", runtime: 114, order: 5 },
-      { id: 965, mediaType: "movie", title: "Scream VI", releaseDate: "2023-03-10", runtime: 122, order: 6 },
-      { id: 966, mediaType: "tv", title: "Scream: The TV Series", releaseDate: "2016-03-30", episodeCount: 30, episodeRuntime: [42], order: 0 },
-    ],
-  },
-  {
-    id: "conjuring",
-    name: "The Conjuring Universe",
-    description: "The Conjuring Universe is a horror franchise based on the cases of paranormal investigators Ed and Lorraine Warren.",
-    media: [
-      { id: 967, mediaType: "movie", title: "The Conjuring", releaseDate: "2013-07-19", runtime: 112, order: 1 },
-      { id: 968, mediaType: "movie", title: "Annabelle", releaseDate: "2014-10-03", runtime: 99, order: 2 },
-      { id: 969, mediaType: "movie", title: "The Conjuring 2", releaseDate: "2016-06-10", runtime: 134, order: 3 },
-      { id: 970, mediaType: "movie", title: "Annabelle: Creation", releaseDate: "2017-08-11", runtime: 109, order: 4 },
-      { id: 971, mediaType: "movie", title: "The Nun", releaseDate: "2018-09-07", runtime: 96, order: 5 },
-      { id: 972, mediaType: "movie", title: "The Curse of La Llorona", releaseDate: "2019-04-19", runtime: 93, order: 6 },
-      { id: 973, mediaType: "movie", title: "Annabelle Comes Home", releaseDate: "2019-06-26", runtime: 106, order: 7 },
-      { id: 974, mediaType: "movie", title: "The Conjuring: The Devil Made Me Do It", releaseDate: "2021-06-04", runtime: 112, order: 8 },
-      { id: 975, mediaType: "movie", title: "The Nun II", releaseDate: "2023-09-08", runtime: 110, order: 9 },
-    ],
-  },
-  {
-    id: "planet-apes",
-    name: "Planet of the Apes",
-    description: "The Planet of the Apes franchise explores a world where apes have evolved and humans are subjugated.",
-    media: [
-      { id: 976, mediaType: "movie", title: "Planet of the Apes", releaseDate: "1968-02-08", runtime: 112, order: 1 },
-      { id: 977, mediaType: "movie", title: "Beneath the Planet of the Apes", releaseDate: "1970-05-26", runtime: 95, order: 2 },
-      { id: 978, mediaType: "movie", title: "Escape from the Planet of the Apes", releaseDate: "1971-05-21", runtime: 98, order: 3 },
-      { id: 979, mediaType: "movie", title: "Conquest of the Planet of the Apes", releaseDate: "1972-06-30", runtime: 88, order: 4 },
-      { id: 980, mediaType: "movie", title: "Battle for the Planet of the Apes", releaseDate: "1973-06-15", runtime: 93, order: 5 },
-      { id: 981, mediaType: "movie", title: "Planet of the Apes", releaseDate: "2001-07-27", runtime: 119, order: 6 },
-      { id: 982, mediaType: "movie", title: "Rise of the Planet of the Apes", releaseDate: "2011-08-05", runtime: 105, order: 7 },
-      { id: 983, mediaType: "movie", title: "Dawn of the Planet of the Apes", releaseDate: "2014-07-11", runtime: 130, order: 8 },
-      { id: 984, mediaType: "movie", title: "War for the Planet of the Apes", releaseDate: "2017-07-14", runtime: 140, order: 9 },
-      { id: 985, mediaType: "movie", title: "Kingdom of the Planet of the Apes", releaseDate: "2024-05-10", runtime: 145, order: 10 },
-    ],
-  },
-  {
-    id: "men-black",
-    name: "Men in Black",
-    description: "The Men in Black franchise follows a secret organization that monitors extraterrestrial interactions on Earth.",
-    media: [
-      { id: 986, mediaType: "movie", title: "Men in Black", releaseDate: "1997-07-02", runtime: 98, order: 1 },
-      { id: 987, mediaType: "movie", title: "Men in Black II", releaseDate: "2002-07-03", runtime: 88, order: 2 },
-      { id: 988, mediaType: "movie", title: "Men in Black 3", releaseDate: "2012-05-25", runtime: 106, order: 3 },
-      { id: 989, mediaType: "movie", title: "Men in Black: International", releaseDate: "2019-06-14", runtime: 114, order: 4 },
-    ],
-  },
-  {
-    id: "ghostbusters",
-    name: "Ghostbusters",
-    description: "The Ghostbusters franchise follows a team of paranormal investigators and eliminators.",
-    media: [
-      { id: 990, mediaType: "movie", title: "Ghostbusters", releaseDate: "1984-06-08", runtime: 105, order: 1 },
-      { id: 991, mediaType: "movie", title: "Ghostbusters II", releaseDate: "1989-06-16", runtime: 108, order: 2 },
-      { id: 992, mediaType: "movie", title: "Ghostbusters", releaseDate: "2016-07-15", runtime: 116, order: 3 },
-      { id: 993, mediaType: "movie", title: "Ghostbusters: Afterlife", releaseDate: "2021-11-11", runtime: 124, order: 4 },
-      { id: 994, mediaType: "movie", title: "Ghostbusters: Frozen Empire", releaseDate: "2024-03-22", runtime: 115, order: 5 },
-      { id: 995, mediaType: "tv", title: "The Real Ghostbusters", releaseDate: "1986-09-13", episodeCount: 147, episodeRuntime: [22], order: 1 },
-      { id: 996, mediaType: "tv", title: "Extreme Ghostbusters", releaseDate: "1997-09-12", episodeCount: 40, episodeRuntime: [22], order: 2 },
-    ],
-  },
-  {
-    id: "back-to-future",
-    name: "Back to the Future",
-    description: "The Back to the Future trilogy follows Marty McFly and Dr. Emmett Brown as they travel through time.",
-    media: [
-      { id: 997, mediaType: "movie", title: "Back to the Future", releaseDate: "1985-07-03", runtime: 116, order: 1 },
-      { id: 998, mediaType: "movie", title: "Back to the Future Part II", releaseDate: "1989-11-22", runtime: 108, order: 2 },
-      { id: 999, mediaType: "movie", title: "Back to the Future Part III", releaseDate: "1990-05-25", runtime: 118, order: 3 },
-    ],
-  },
-  {
-    id: "die-hard",
-    name: "Die Hard",
-    description: "The Die Hard franchise follows NYPD officer John McClane as he battles terrorists.",
-    media: [
-      { id: 1000, mediaType: "movie", title: "Die Hard", releaseDate: "1988-07-15", runtime: 132, order: 1 },
-      { id: 1001, mediaType: "movie", title: "Die Hard 2", releaseDate: "1990-07-04", runtime: 124, order: 2 },
-      { id: 1002, mediaType: "movie", title: "Die Hard with a Vengeance", releaseDate: "1995-05-19", runtime: 131, order: 3 },
-      { id: 1003, mediaType: "movie", title: "Live Free or Die Hard", releaseDate: "2007-06-27", runtime: 128, order: 4 },
-      { id: 1004, mediaType: "movie", title: "A Good Day to Die Hard", releaseDate: "2013-02-14", runtime: 97, order: 5 },
-    ],
-  },
-  {
-    id: "lethal-weapon",
-    name: "Lethal Weapon",
-    description: "The Lethal Weapon franchise follows LAPD detectives Martin Riggs and Roger Murtaugh.",
-    media: [
-      { id: 1005, mediaType: "movie", title: "Lethal Weapon", releaseDate: "1987-03-06", runtime: 110, order: 1 },
-      { id: 1006, mediaType: "movie", title: "Lethal Weapon 2", releaseDate: "1989-07-07", runtime: 114, order: 2 },
-      { id: 1007, mediaType: "movie", title: "Lethal Weapon 3", releaseDate: "1992-05-15", runtime: 118, order: 3 },
-      { id: 1008, mediaType: "movie", title: "Lethal Weapon 4", releaseDate: "1998-07-10", runtime: 127, order: 4 },
-    ],
-  },
-  {
-    id: "rambo",
-    name: "Rambo",
-    description: "The Rambo franchise follows former Green Beret John Rambo.",
-    media: [
-      { id: 1009, mediaType: "movie", title: "First Blood", releaseDate: "1982-10-22", runtime: 93, order: 1 },
-      { id: 1010, mediaType: "movie", title: "Rambo: First Blood Part II", releaseDate: "1985-05-22", runtime: 96, order: 2 },
-      { id: 1011, mediaType: "movie", title: "Rambo III", releaseDate: "1988-05-25", runtime: 102, order: 3 },
-      { id: 1012, mediaType: "movie", title: "Rambo", releaseDate: "2008-01-25", runtime: 92, order: 4 },
-      { id: 1013, mediaType: "movie", title: "Rambo: Last Blood", releaseDate: "2019-09-20", runtime: 89, order: 5 },
-    ],
-  },
-  {
-    id: "resident-evil",
-    name: "Resident Evil",
-    description: "The Resident Evil franchise is based on the survival horror video game series.",
-    media: [
-      { id: 1014, mediaType: "movie", title: "Resident Evil", releaseDate: "2002-03-15", runtime: 100, order: 1 },
-      { id: 1015, mediaType: "movie", title: "Resident Evil: Apocalypse", releaseDate: "2004-09-10", runtime: 94, order: 2 },
-      { id: 1016, mediaType: "movie", title: "Resident Evil: Extinction", releaseDate: "2007-09-21", runtime: 94, order: 3 },
-      { id: 1017, mediaType: "movie", title: "Resident Evil: Afterlife", releaseDate: "2010-09-10", runtime: 97, order: 4 },
-      { id: 1018, mediaType: "movie", title: "Resident Evil: Retribution", releaseDate: "2012-09-14", runtime: 95, order: 5 },
-      { id: 1019, mediaType: "movie", title: "Resident Evil: The Final Chapter", releaseDate: "2016-12-23", runtime: 107, order: 6 },
-      { id: 1020, mediaType: "movie", title: "Resident Evil: Welcome to Raccoon City", releaseDate: "2021-11-24", runtime: 107, order: 0 },
-    ],
-  },
-  {
-    id: "tomb-raider",
-    name: "Tomb Raider",
-    description: "The Tomb Raider franchise follows archaeologist Lara Croft.",
-    media: [
-      { id: 1021, mediaType: "movie", title: "Lara Croft: Tomb Raider", releaseDate: "2001-06-15", runtime: 100, order: 1 },
-      { id: 1022, mediaType: "movie", title: "Lara Croft: Tomb Raider – The Cradle of Life", releaseDate: "2003-07-25", runtime: 117, order: 2 },
-      { id: 1023, mediaType: "movie", title: "Tomb Raider", releaseDate: "2018-03-16", runtime: 118, order: 3 },
-    ],
-  },
-  {
-    id: "mummy",
-    name: "The Mummy",
-    description: "The Mummy franchise focuses on ancient Egyptian curses and mummies.",
-    media: [
-      { id: 1024, mediaType: "movie", title: "The Mummy", releaseDate: "1999-05-07", runtime: 124, order: 1 },
-      { id: 1025, mediaType: "movie", title: "The Mummy Returns", releaseDate: "2001-05-04", runtime: 130, order: 2 },
-      { id: 1026, mediaType: "movie", title: "The Mummy: Tomb of the Dragon Emperor", releaseDate: "2008-08-01", runtime: 112, order: 3 },
-      { id: 1027, mediaType: "movie", title: "The Mummy", releaseDate: "2017-06-09", runtime: 110, order: 4 },
-    ],
-  },
-  {
-    id: "oceans",
-    name: "Ocean's",
-    description: "The Ocean's franchise follows a group of skilled thieves as they pull off elaborate heists.",
-    media: [
-      { id: 1028, mediaType: "movie", title: "Ocean's Eleven", releaseDate: "2001-12-07", runtime: 116, order: 1 },
-      { id: 1029, mediaType: "movie", title: "Ocean's Twelve", releaseDate: "2004-12-10", runtime: 125, order: 2 },
-      { id: 1030, mediaType: "movie", title: "Ocean's Thirteen", releaseDate: "2007-06-08", runtime: 122, order: 3 },
-      { id: 1031, mediaType: "movie", title: "Ocean's 8", releaseDate: "2018-06-08", runtime: 110, order: 4 },
-    ],
-  },
-  {
-    id: "expendables",
-    name: "The Expendables",
-    description: "The Expendables franchise follows a team of elite mercenaries.",
-    media: [
-      { id: 1032, mediaType: "movie", title: "The Expendables", releaseDate: "2010-08-13", runtime: 103, order: 1 },
-      { id: 1033, mediaType: "movie", title: "The Expendables 2", releaseDate: "2012-08-17", runtime: 103, order: 2 },
-      { id: 1034, mediaType: "movie", title: "The Expendables 3", releaseDate: "2014-08-15", runtime: 126, order: 3 },
-      { id: 1035, mediaType: "movie", title: "The Expendables 4", releaseDate: "2023-09-22", runtime: 103, order: 4 },
-    ],
-  },
-  {
-    id: "jaws",
-    name: "Jaws",
-    description: "The Jaws franchise focuses on killer sharks attacking beach communities.",
-    media: [
-      { id: 1036, mediaType: "movie", title: "Jaws", releaseDate: "1975-06-20", runtime: 124, order: 1 },
-      { id: 1037, mediaType: "movie", title: "Jaws 2", releaseDate: "1978-06-16", runtime: 116, order: 2 },
-      { id: 1038, mediaType: "movie", title: "Jaws 3-D", releaseDate: "1983-07-22", runtime: 99, order: 3 },
-      { id: 1039, mediaType: "movie", title: "Jaws: The Revenge", releaseDate: "1987-07-17", runtime: 90, order: 4 },
-    ],
-  },
-  {
-    id: "mad-max",
-    name: "Mad Max",
-    description: "The Mad Max franchise is set in a post-apocalyptic wasteland following Max Rockatansky.",
-    media: [
-      { id: 1040, mediaType: "movie", title: "Mad Max", releaseDate: "1979-04-12", runtime: 93, order: 1 },
-      { id: 1041, mediaType: "movie", title: "Mad Max 2: The Road Warrior", releaseDate: "1981-12-24", runtime: 95, order: 2 },
-      { id: 1042, mediaType: "movie", title: "Mad Max Beyond Thunderdome", releaseDate: "1985-07-10", runtime: 107, order: 3 },
-      { id: 1043, mediaType: "movie", title: "Mad Max: Fury Road", releaseDate: "2015-05-15", runtime: 120, order: 4 },
-      { id: 1044, mediaType: "movie", title: "Furiosa: A Mad Max Saga", releaseDate: "2024-05-24", runtime: 148, order: 5 },
-    ],
-  },
-  {
-    id: "robocop",
-    name: "RoboCop",
-    description: "The RoboCop franchise follows a cyborg police officer in a crime-ridden Detroit.",
-    media: [
-      { id: 1045, mediaType: "movie", title: "RoboCop", releaseDate: "1987-07-17", runtime: 102, order: 1 },
-      { id: 1046, mediaType: "movie", title: "RoboCop 2", releaseDate: "1990-06-22", runtime: 117, order: 2 },
-      { id: 1047, mediaType: "movie", title: "RoboCop 3", releaseDate: "1993-11-05", runtime: 104, order: 3 },
-      { id: 1048, mediaType: "movie", title: "RoboCop", releaseDate: "2014-02-12", runtime: 108, order: 4 },
-    ],
-  },
-  {
-    id: "step-up",
-    name: "Step Up",
-    description: "The Step Up franchise focuses on street dance and hip-hop culture.",
-    media: [
-      { id: 1049, mediaType: "movie", title: "Step Up", releaseDate: "2006-08-11", runtime: 104, order: 1 },
-      { id: 1050, mediaType: "movie", title: "Step Up 2: The Streets", releaseDate: "2008-02-14", runtime: 98, order: 2 },
-      { id: 1051, mediaType: "movie", title: "Step Up 3D", releaseDate: "2010-08-06", runtime: 107, order: 3 },
-      { id: 1052, mediaType: "movie", title: "Step Up Revolution", releaseDate: "2012-07-27", runtime: 99, order: 4 },
-      { id: 1053, mediaType: "movie", title: "Step Up: All In", releaseDate: "2014-08-08", runtime: 112, order: 5 },
-    ],
-  },
-  {
-    id: "american-pie",
-    name: "American Pie",
-    description: "The American Pie franchise follows a group of friends navigating adolescence and adulthood.",
-    media: [
-      { id: 1054, mediaType: "movie", title: "American Pie", releaseDate: "1999-07-09", runtime: 95, order: 1 },
-      { id: 1055, mediaType: "movie", title: "American Pie 2", releaseDate: "2001-08-10", runtime: 108, order: 2 },
-      { id: 1056, mediaType: "movie", title: "American Wedding", releaseDate: "2003-08-01", runtime: 103, order: 3 },
-      { id: 1057, mediaType: "movie", title: "American Reunion", releaseDate: "2012-04-06", runtime: 113, order: 4 },
-    ],
-  },
-  {
-    id: "scary-movie",
-    name: "Scary Movie",
-    description: "The Scary Movie franchise parodies popular horror films.",
-    media: [
-      { id: 1058, mediaType: "movie", title: "Scary Movie", releaseDate: "2000-07-07", runtime: 88, order: 1 },
-      { id: 1059, mediaType: "movie", title: "Scary Movie 2", releaseDate: "2001-07-04", runtime: 82, order: 2 },
-      { id: 1060, mediaType: "movie", title: "Scary Movie 3", releaseDate: "2003-10-24", runtime: 84, order: 3 },
-      { id: 1061, mediaType: "movie", title: "Scary Movie 4", releaseDate: "2006-04-14", runtime: 83, order: 4 },
-      { id: 1062, mediaType: "movie", title: "Scary Movie 5", releaseDate: "2013-04-12", runtime: 86, order: 5 },
-    ],
-  },
-  {
-    id: "kung-fu-panda",
-    name: "Kung Fu Panda",
-    description: "The Kung Fu Panda franchise follows Po the panda on his journey to become the Dragon Warrior.",
-    media: [
-      { id: 1063, mediaType: "movie", title: "Kung Fu Panda", releaseDate: "2008-06-06", runtime: 92, order: 1 },
-      { id: 1064, mediaType: "movie", title: "Kung Fu Panda 2", releaseDate: "2011-05-26", runtime: 91, order: 2 },
-      { id: 1065, mediaType: "movie", title: "Kung Fu Panda 3", releaseDate: "2016-01-29", runtime: 95, order: 3 },
-      { id: 1066, mediaType: "movie", title: "Kung Fu Panda 4", releaseDate: "2024-03-08", runtime: 94, order: 4 },
-      { id: 1067, mediaType: "tv", title: "Kung Fu Panda: Legends of Awesomeness", releaseDate: "2011-11-07", episodeCount: 80, episodeRuntime: [22], order: 2 },
-      { id: 1068, mediaType: "tv", title: "Kung Fu Panda: The Paws of Destiny", releaseDate: "2018-11-16", episodeCount: 26, episodeRuntime: [24], order: 3 },
-    ],
-  },
-  {
-    id: "how-train-dragon",
-    name: "How to Train Your Dragon",
-    description: "The How to Train Your Dragon franchise follows Hiccup and his dragon Toothless.",
-    media: [
-      { id: 1069, mediaType: "movie", title: "How to Train Your Dragon", releaseDate: "2010-03-26", runtime: 98, order: 1 },
-      { id: 1070, mediaType: "movie", title: "How to Train Your Dragon 2", releaseDate: "2014-06-13", runtime: 102, order: 2 },
-      { id: 1071, mediaType: "movie", title: "How to Train Your Dragon: The Hidden World", releaseDate: "2019-02-22", runtime: 104, order: 3 },
-      { id: 1072, mediaType: "tv", title: "Dragons: Riders of Berk", releaseDate: "2012-09-04", episodeCount: 40, episodeRuntime: [22], order: 1 },
-      { id: 1073, mediaType: "tv", title: "Dragons: Defenders of Berk", releaseDate: "2013-09-19", episodeCount: 20, episodeRuntime: [22], order: 2 },
-    ],
-  },
-  {
-    id: "shrek",
-    name: "Shrek",
-    description: "The Shrek franchise follows an ogre named Shrek and his adventures in a fairy tale world.",
-    media: [
-      { id: 1074, mediaType: "movie", title: "Shrek", releaseDate: "2001-05-18", runtime: 90, order: 1 },
-      { id: 1075, mediaType: "movie", title: "Shrek 2", releaseDate: "2004-05-19", runtime: 93, order: 2 },
-      { id: 1076, mediaType: "movie", title: "Shrek the Third", releaseDate: "2007-05-18", runtime: 93, order: 3 },
-      { id: 1077, mediaType: "movie", title: "Shrek Forever After", releaseDate: "2010-05-21", runtime: 93, order: 4 },
-      { id: 1078, mediaType: "movie", title: "Puss in Boots", releaseDate: "2011-10-28", runtime: 90, order: 0 },
-      { id: 1079, mediaType: "movie", title: "Puss in Boots: The Last Wish", releaseDate: "2022-12-21", runtime: 102, order: 5 },
-    ],
-  },
-  {
-    id: "despicable-me",
-    name: "Despicable Me",
-    description: "The Despicable Me franchise follows supervillain Gru and his Minions.",
-    media: [
-      { id: 1080, mediaType: "movie", title: "Despicable Me", releaseDate: "2010-07-09", runtime: 95, order: 1 },
-      { id: 1081, mediaType: "movie", title: "Despicable Me 2", releaseDate: "2013-07-03", runtime: 98, order: 2 },
-      { id: 1082, mediaType: "movie", title: "Minions", releaseDate: "2015-07-10", runtime: 91, order: 0 },
-      { id: 1083, mediaType: "movie", title: "Despicable Me 3", releaseDate: "2017-06-30", runtime: 89, order: 3 },
-      { id: 1084, mediaType: "movie", title: "Minions: The Rise of Gru", releaseDate: "2022-07-01", runtime: 87, order: 4 },
-    ],
-  },
-  {
-    id: "toy-story",
-    name: "Toy Story",
-    description: "The Toy Story franchise follows a group of toys that come to life when humans aren't around.",
-    media: [
-      { id: 1085, mediaType: "movie", title: "Toy Story", releaseDate: "1995-11-22", runtime: 81, order: 1 },
-      { id: 1086, mediaType: "movie", title: "Toy Story 2", releaseDate: "1999-11-24", runtime: 92, order: 2 },
-      { id: 1087, mediaType: "movie", title: "Toy Story 3", releaseDate: "2010-06-18", runtime: 103, order: 3 },
-      { id: 1088, mediaType: "movie", title: "Toy Story 4", releaseDate: "2019-06-21", runtime: 100, order: 4 },
-    ],
-  },
-  {
-    id: "cars",
-    name: "Cars",
-    description: "The Cars franchise follows Lightning McQueen and his friends in a world of talking cars.",
-    media: [
-      { id: 1089, mediaType: "movie", title: "Cars", releaseDate: "2006-06-09", runtime: 117, order: 1 },
-      { id: 1090, mediaType: "movie", title: "Cars 2", releaseDate: "2011-06-24", runtime: 106, order: 2 },
-      { id: 1091, mediaType: "movie", title: "Cars 3", releaseDate: "2017-06-16", runtime: 102, order: 3 },
-      { id: 1092, mediaType: "tv", title: "Cars Toons: Mater's Tall Tales", releaseDate: "2008-10-27", episodeCount: 10, episodeRuntime: [4], order: 1 },
-    ],
-  },
-  {
-    id: "incredibles",
-    name: "The Incredibles",
-    description: "The Incredibles franchise follows a family of superheroes.",
-    media: [
-      { id: 1093, mediaType: "movie", title: "The Incredibles", releaseDate: "2004-11-05", runtime: 115, order: 1 },
-      { id: 1094, mediaType: "movie", title: "Incredibles 2", releaseDate: "2018-06-15", runtime: 118, order: 2 },
-    ],
-  },
-  {
-    id: "frozen",
-    name: "Frozen",
-    description: "The Frozen franchise follows sisters Elsa and Anna in the kingdom of Arendelle.",
-    media: [
-      { id: 1095, mediaType: "movie", title: "Frozen", releaseDate: "2013-11-27", runtime: 102, order: 1 },
-      { id: 1096, mediaType: "movie", title: "Frozen II", releaseDate: "2019-11-22", runtime: 103, order: 2 },
-      { id: 1097, mediaType: "tv", title: "Olaf's Frozen Adventure", releaseDate: "2017-11-22", runtime: 21, order: 1 },
-    ],
-  },
-  {
-    id: "zootopia",
-    name: "Zootopia",
-    description: "The Zootopia franchise is set in a mammal metropolis where predator and prey live together.",
-    media: [
-      { id: 1098, mediaType: "movie", title: "Zootopia", releaseDate: "2016-03-04", runtime: 108, order: 1 },
-      { id: 1099, mediaType: "tv", title: "Zootopia+", releaseDate: "2022-11-09", episodeCount: 6, episodeRuntime: [9], order: 2 },
-    ],
-  },
-  {
-    id: "big-hero-6",
-    name: "Big Hero 6",
-    description: "Big Hero 6 follows a young robotics prodigy and his healthcare companion robot.",
-    media: [
-      { id: 1100, mediaType: "movie", title: "Big Hero 6", releaseDate: "2014-11-07", runtime: 108, order: 1 },
-      { id: 1101, mediaType: "tv", title: "Big Hero 6: The Series", releaseDate: "2017-06-20", episodeCount: 54, episodeRuntime: [22], order: 2 },
-    ],
-  },
-  {
-    id: "wreck-it-ralph",
-    name: "Wreck-It Ralph",
-    description: "The Wreck-It Ralph franchise follows video game characters who venture outside their games.",
-    media: [
-      { id: 1102, mediaType: "movie", title: "Wreck-It Ralph", releaseDate: "2012-11-02", runtime: 101, order: 1 },
-      { id: 1103, mediaType: "movie", title: "Ralph Breaks the Internet", releaseDate: "2018-11-21", runtime: 112, order: 2 },
-    ],
-  },
-  {
-    id: "moana",
-    name: "Moana",
-    description: "Moana follows a young girl who sets sail to save her people.",
-    media: [
-      { id: 1104, mediaType: "movie", title: "Moana", releaseDate: "2016-11-23", runtime: 107, order: 1 },
-    ],
-  },
-  {
-    id: "encanto",
-    name: "Encanto",
-    description: "Encanto follows a Colombian family with magical gifts.",
-    media: [
-      { id: 1105, mediaType: "movie", title: "Encanto", releaseDate: "2021-11-24", runtime: 102, order: 1 },
-    ],
-  },
-  {
-    id: "raya",
-    name: "Raya and the Last Dragon",
-    description: "Raya and the Last Dragon follows a warrior princess on a quest to find the last dragon.",
-    media: [
-      { id: 1106, mediaType: "movie", title: "Raya and the Last Dragon", releaseDate: "2021-03-12", runtime: 107, order: 1 },
-    ],
-  },
-  {
-    id: "luca",
-    name: "Luca",
-    description: "Luca follows a young sea monster who experiences an unforgettable summer on the Italian Riviera.",
-    media: [
-      { id: 1107, mediaType: "movie", title: "Luca", releaseDate: "2021-06-18", runtime: 95, order: 1 },
-    ],
-  },
-  {
-    id: "turning-red",
-    name: "Turning Red",
-    description: "Turning Red follows a 13-year-old girl who transforms into a giant red panda.",
-    media: [
-      { id: 1108, mediaType: "movie", title: "Turning Red", releaseDate: "2022-03-11", runtime: 100, order: 1 },
-    ],
-  },
-  {
-    id: "elemental",
-    name: "Elemental",
-    description: "Elemental follows the daughter of fire immigrants in a city where fire, water, land, and air residents live together.",
-    media: [
-      { id: 1109, mediaType: "movie", title: "Elemental", releaseDate: "2023-06-16", runtime: 101, order: 1 },
-    ],
-  },
-  {
-    id: "inside-out",
-    name: "Inside Out",
-    description: "Inside Out follows the emotions inside a young girl's mind.",
-    media: [
-      { id: 1110, mediaType: "movie", title: "Inside Out", releaseDate: "2015-06-19", runtime: 95, order: 1 },
-      { id: 1111, mediaType: "movie", title: "Inside Out 2", releaseDate: "2024-06-14", runtime: 96, order: 2 },
-    ],
-  },
-  {
-    id: "onward",
-    name: "Onward",
-    description: "Onward follows two elf brothers on a quest to discover if there is still magic in the world.",
-    media: [
-      { id: 1112, mediaType: "movie", title: "Onward", releaseDate: "2020-03-06", runtime: 102, order: 1 },
-    ],
-  },
-  {
-    id: "soul",
-    name: "Soul",
-    description: "Soul follows a jazz musician who travels to the Great Before.",
-    media: [
-      { id: 1113, mediaType: "movie", title: "Soul", releaseDate: "2020-12-25", runtime: 100, order: 1 },
-    ],
-  },
-  {
-    id: "lightyear",
-    name: "Lightyear",
-    description: "Lightyear is the origin story of Buzz Lightyear from Toy Story.",
-    media: [
-      { id: 1114, mediaType: "movie", title: "Lightyear", releaseDate: "2022-06-17", runtime: 105, order: 1 },
-    ],
-  },
-  {
-    id: "strange-world",
-    name: "Strange World",
-    description: "Strange World follows a family of explorers who must navigate a treacherous new land.",
-    media: [
-      { id: 1115, mediaType: "movie", title: "Strange World", releaseDate: "2022-11-23", runtime: 102, order: 1 },
-    ],
-  },
-  {
-    id: "wish",
-    name: "Wish",
-    description: "Wish follows a young girl who makes a powerful wish on a star.",
-    media: [
-      { id: 1116, mediaType: "movie", title: "Wish", releaseDate: "2023-11-22", runtime: 95, order: 1 },
-    ],
-  },
-  {
-    id: "universal-monsters",
-    name: "Universal Monsters",
-    description: "The Universal Monsters franchise features classic horror characters like Dracula, Frankenstein, and the Wolf Man.",
-    media: [
-      { id: 1117, mediaType: "movie", title: "Dracula", releaseDate: "1931-02-14", runtime: 75, order: 1 },
-      { id: 1118, mediaType: "movie", title: "Frankenstein", releaseDate: "1931-11-21", runtime: 71, order: 2 },
-      { id: 1119, mediaType: "movie", title: "The Mummy", releaseDate: "1932-12-22", runtime: 73, order: 3 },
-      { id: 1120, mediaType: "movie", title: "The Invisible Man", releaseDate: "1933-04-28", runtime: 71, order: 4 },
-      { id: 1121, mediaType: "movie", title: "Bride of Frankenstein", releaseDate: "1935-04-22", runtime: 75, order: 5 },
-      { id: 1122, mediaType: "movie", title: "The Wolf Man", releaseDate: "1941-12-12", runtime: 70, order: 6 },
-      { id: 1123, mediaType: "movie", title: "The Mummy's Hand", releaseDate: "1940-09-20", runtime: 67, order: 7 },
-      { id: 1124, mediaType: "movie", title: "The Mummy's Tomb", releaseDate: "1942-09-04", runtime: 61, order: 8 },
-      { id: 1125, mediaType: "movie", title: "The Mummy's Ghost", releaseDate: "1944-04-07", runtime: 61, order: 9 },
-      { id: 1126, mediaType: "movie", title: "The Mummy's Curse", releaseDate: "1944-12-22", runtime: 60, order: 10 },
-      { id: 1127, mediaType: "movie", title: "Abbott and Costello Meet Frankenstein", releaseDate: "1948-06-15", runtime: 83, order: 11 },
-      { id: 1128, mediaType: "movie", title: "Van Helsing", releaseDate: "2004-05-07", runtime: 132, order: 12 },
-      { id: 1129, mediaType: "movie", title: "The Mummy", releaseDate: "1999-05-07", runtime: 124, order: 13 },
-      { id: 1130, mediaType: "movie", title: "The Mummy Returns", releaseDate: "2001-05-04", runtime: 130, order: 14 },
-      { id: 1131, mediaType: "movie", title: "The Mummy: Tomb of the Dragon Emperor", releaseDate: "2008-08-01", runtime: 112, order: 15 },
-      { id: 1132, mediaType: "movie", title: "Van Helsing", releaseDate: "2004-05-07", runtime: 132, order: 16 },
-      { id: 1133, mediaType: "movie", title: "Dracula Untold", releaseDate: "2014-10-10", runtime: 92, order: 17 },
-      { id: 1134, mediaType: "movie", title: "The Invisible Man", releaseDate: "2020-02-28", runtime: 124, order: 18 },
-    ],
+    name: "Middle-earth",
+    description: "Tolkien's world - The Hobbit and The Lord of the Rings trilogies, plus The Rings of Power.",
+    collections: [119, 121938],
+    tv: [84773],
   },
   {
     id: "star-trek",
     name: "Star Trek",
-    description: "Star Trek follows the adventures of starships and crews exploring the final frontier.",
-    media: [
-      { id: 1135, mediaType: "movie", title: "Star Trek: The Motion Picture", releaseDate: "1979-12-07", runtime: 132, order: 1 },
-      { id: 1136, mediaType: "movie", title: "Star Trek II: The Wrath of Khan", releaseDate: "1982-06-04", runtime: 113, order: 2 },
-      { id: 1137, mediaType: "movie", title: "Star Trek III: The Search for Spock", releaseDate: "1984-06-01", runtime: 105, order: 3 },
-      { id: 1138, mediaType: "movie", title: "Star Trek IV: The Voyage Home", releaseDate: "1986-11-26", runtime: 119, order: 4 },
-      { id: 1139, mediaType: "movie", title: "Star Trek V: The Final Frontier", releaseDate: "1989-06-09", runtime: 107, order: 5 },
-      { id: 1140, mediaType: "movie", title: "Star Trek VI: The Undiscovered Country", releaseDate: "1991-12-06", runtime: 113, order: 6 },
-      { id: 1141, mediaType: "movie", title: "Star Trek: Generations", releaseDate: "1994-11-18", runtime: 118, order: 7 },
-      { id: 1142, mediaType: "movie", title: "Star Trek: First Contact", releaseDate: "1996-11-22", runtime: 111, order: 8 },
-      { id: 1143, mediaType: "movie", title: "Star Trek: Insurrection", releaseDate: "1998-12-11", runtime: 117, order: 9 },
-      { id: 1144, mediaType: "movie", title: "Star Trek: Nemesis", releaseDate: "2002-12-13", runtime: 116, order: 10 },
-      { id: 1145, mediaType: "movie", title: "Star Trek", releaseDate: "2009-05-08", runtime: 127, order: 11 },
-      { id: 1146, mediaType: "movie", title: "Star Trek Into Darkness", releaseDate: "2013-05-17", runtime: 132, order: 12 },
-      { id: 1147, mediaType: "movie", title: "Star Trek Beyond", releaseDate: "2016-07-22", runtime: 122, order: 13 },
-      { id: 1148, mediaType: "tv", title: "Star Trek: The Original Series", releaseDate: "1966-09-08", episodeCount: 79, episodeRuntime: [50], order: 0 },
-      { id: 1149, mediaType: "tv", title: "Star Trek: The Next Generation", releaseDate: "1987-09-28", episodeCount: 178, episodeRuntime: [45], order: 7 },
-      { id: 1150, mediaType: "tv", title: "Star Trek: Deep Space Nine", releaseDate: "1993-01-03", episodeCount: 176, episodeRuntime: [45], order: 8 },
-      { id: 1151, mediaType: "tv", title: "Star Trek: Voyager", releaseDate: "1995-01-16", episodeCount: 172, episodeRuntime: [45], order: 9 },
-      { id: 1152, mediaType: "tv", title: "Star Trek: Enterprise", releaseDate: "2001-09-26", episodeCount: 98, episodeRuntime: [45], order: 10 },
-      { id: 1153, mediaType: "tv", title: "Star Trek: Discovery", releaseDate: "2017-09-24", episodeCount: 65, episodeRuntime: [50], order: 11 },
-      { id: 1154, mediaType: "tv", title: "Star Trek: Picard", releaseDate: "2020-01-23", episodeCount: 30, episodeRuntime: [50], order: 12 },
-      { id: 1155, mediaType: "tv", title: "Star Trek: Lower Decks", releaseDate: "2020-08-06", episodeCount: 40, episodeRuntime: [25], order: 13 },
-      { id: 1156, mediaType: "tv", title: "Star Trek: Strange New Worlds", releaseDate: "2022-05-05", episodeCount: 20, episodeRuntime: [50], order: 14 },
-      { id: 1157, mediaType: "tv", title: "Star Trek: Prodigy", releaseDate: "2021-10-28", episodeCount: 40, episodeRuntime: [25], order: 15 },
-    ],
+    description: "Decades of exploration across the final frontier - films and series from every era.",
+    collections: [115575],
+    tv: [67198, 85949, 85990, 103516, 85922, 93749],
+  },
+  {
+    id: "game-of-thrones",
+    name: "World of Westeros",
+    description: "Game of Thrones, House of the Dragon, and the history of the Seven Kingdoms.",
+    tv: [1399, 94997],
+  },
+  {
+    id: "james-bond",
+    name: "James Bond",
+    description: "25 films, six Bonds - the longest-running spy franchise in cinema.",
+    collections: [645],
+  },
+  {
+    id: "jurassic",
+    name: "Jurassic Park",
+    description: "Dinosaurs brought back to life, from Isla Nublar to the world itself.",
+    collections: [328],
+    tv: [114463],
+  },
+  {
+    id: "fast-furious",
+    name: "Fast & Furious",
+    description: "Street racing turned globe-trotting heist saga - family included.",
+    collections: [9485],
+  },
+  {
+    id: "pirates",
+    name: "Pirates of the Caribbean",
+    description: "Captain Jack Sparrow's supernatural adventures on the high seas.",
+    collections: [295],
+  },
+  {
+    id: "indiana-jones",
+    name: "Indiana Jones",
+    description: "The whip-cracking archaeologist's adventures in pursuit of ancient treasures.",
+    collections: [84],
+  },
+  {
+    id: "alien",
+    name: "Alien",
+    description: "The xenomorph saga - in space, no one can hear you scream.",
+    collections: [8091],
+    tv: [197067],
+  },
+  {
+    id: "predator",
+    name: "Predator",
+    description: "The ultimate hunter stalks prey across jungles, cities, and centuries.",
+    collections: [399],
+    movies: [1069122],
+  },
+  {
+    id: "terminator",
+    name: "Terminator",
+    description: "Skynet, Judgment Day, and the machines sent back through time.",
+    collections: [528],
+  },
+  {
+    id: "matrix",
+    name: "The Matrix",
+    description: "Reality is a simulation - the Wachowskis' sci-fi landmark.",
+    collections: [2344],
+  },
+  {
+    id: "transformers",
+    name: "Transformers",
+    description: "Autobots vs. Decepticons across the Michael Bay films and beyond.",
+    collections: [8650],
+  },
+  {
+    id: "mission-impossible",
+    name: "Mission: Impossible",
+    description: "Ethan Hunt's death-defying espionage - it only gets bigger.",
+    collections: [87359],
+  },
+  {
+    id: "john-wick",
+    name: "John Wick",
+    description: "The Baba Yaga's revenge saga, plus The Continental spin-off.",
+    collections: [404609],
+    tv: [138501],
+  },
+  {
+    id: "xmen",
+    name: "X-Men",
+    description: "Marvel's mutants - the X-Men, Wolverine, and Deadpool timelines.",
+    collections: [748],
+  },
+  {
+    id: "monsterverse",
+    name: "MonsterVerse",
+    description: "Godzilla, Kong, and the Titans who rule the Earth.",
+    collections: [535313],
+    tv: [236994],
   },
   {
     id: "avatar",
     name: "Avatar",
-    description: "The Avatar franchise is set on the moon Pandora and follows the Na'vi people.",
-    media: [
-      { id: 1158, mediaType: "movie", title: "Avatar", releaseDate: "2009-12-18", runtime: 162, order: 1 },
-      { id: 1159, mediaType: "movie", title: "Avatar: The Way of Water", releaseDate: "2022-12-16", runtime: 192, order: 2 },
-      { id: 1160, mediaType: "movie", title: "Avatar: Fire and Ash", releaseDate: "2025-12-19", runtime: 0, order: 3 },
-    ],
+    description: "James Cameron's Pandora - the Na'vi saga.",
+    collections: [87096],
   },
   {
-    id: "narnia",
-    name: "The Chronicles of Narnia",
-    description: "The Chronicles of Narnia follows children who discover the magical world of Narnia.",
-    media: [
-      { id: 1161, mediaType: "movie", title: "The Chronicles of Narnia: The Lion, the Witch and the Wardrobe", releaseDate: "2005-12-09", runtime: 143, order: 1 },
-      { id: 1162, mediaType: "movie", title: "The Chronicles of Narnia: Prince Caspian", releaseDate: "2008-05-16", runtime: 149, order: 2 },
-      { id: 1163, mediaType: "movie", title: "The Chronicles of Narnia: The Voyage of the Dawn Treader", releaseDate: "2010-12-10", runtime: 113, order: 3 },
-    ],
+    id: "hunger-games",
+    name: "The Hunger Games",
+    description: "Katniss Everdeen and the dystopian world of Panem.",
+    collections: [131635],
+  },
+  {
+    id: "twilight",
+    name: "The Twilight Saga",
+    description: "Vampires, werewolves, and the love story that defined a generation.",
+    collections: [33514],
+  },
+  {
+    id: "dune",
+    name: "Dune",
+    description: "Frank Herbert's epic of Arrakis, sandworms, and the spice melange.",
+    collections: [726871],
+    tv: [90228],
+  },
+  {
+    id: "despicable-me",
+    name: "Despicable Me",
+    description: "Gru, his family, and an army of Minions.",
+    collections: [86066],
+  },
+  {
+    id: "toy-story",
+    name: "Toy Story",
+    description: "Woody, Buzz, and the toys that come alive when we're not looking.",
+    collections: [10194],
+  },
+  {
+    id: "shrek",
+    name: "Shrek",
+    description: "The ogre of Far Far Away, plus Puss in Boots spin-offs.",
+    collections: [2150],
+  },
+  {
+    id: "frozen",
+    name: "Frozen",
+    description: "Elsa and Anna of Arendelle - let it go.",
+    collections: [386382],
+  },
+  {
+    id: "cars",
+    name: "Cars",
+    description: "Lightning McQueen and the world of anthropomorphic automobiles.",
+    collections: [87118],
+  },
+  {
+    id: "how-to-train-dragon",
+    name: "How to Train Your Dragon",
+    description: "Hiccup and Toothless - DreamWorks' Viking dragon saga.",
+    collections: [89137],
+  },
+  {
+    id: "kung-fu-panda",
+    name: "Kung Fu Panda",
+    description: "Po the Dragon Warrior - skadoosh.",
+    collections: [3538],
+  },
+  {
+    id: "madagascar",
+    name: "Madagascar",
+    description: "Zoo animals loose in the wild - and the Penguins who steal every scene.",
+    collections: [1474],
+  },
+  {
+    id: "ice-age",
+    name: "Ice Age",
+    description: "Manny, Sid, Diego, and Scrat through the prehistoric era.",
+    collections: [835],
+  },
+  {
+    id: "saw",
+    name: "Saw",
+    description: "Jigsaw's deadly games - I want to play a game.",
+    collections: [656],
+  },
+  {
+    id: "conjuring",
+    name: "The Conjuring Universe",
+    description: "The Warrens' case files - Conjuring, Annabelle, The Nun, and more.",
+    collections: [313086],
+  },
+  {
+    id: "insidious",
+    name: "Insidious",
+    description: "Astral projection and the Further - James Wan's horror saga.",
+    collections: [276299],
+  },
+  {
+    id: "scream",
+    name: "Scream",
+    description: "Ghostface terrorizes Woodsboro across generations.",
+    collections: [2602],
+  },
+  {
+    id: "halloween",
+    name: "Halloween",
+    description: "Michael Myers - the shape of horror since 1978.",
+    collections: [91361],
+  },
+  {
+    id: "nightmare-elm-street",
+    name: "A Nightmare on Elm Street",
+    description: "Freddy Krueger haunts the dreams of Elm Street's children.",
+    collections: [8581],
+  },
+  {
+    id: "friday-13th",
+    name: "Friday the 13th",
+    description: "Jason Voorhees and the curse of Camp Crystal Lake.",
+    collections: [9735],
+  },
+  {
+    id: "planet-of-apes",
+    name: "Planet of the Apes",
+    description: "A world where apes rule - the classic and reboot sagas.",
+    collections: [173710],
+  },
+  {
+    id: "rocky",
+    name: "Rocky & Creed",
+    description: "The Italian Stallion and his legacy through Adonis Creed.",
+    collections: [1575, 553717],
   },
   {
     id: "bourne",
     name: "Jason Bourne",
-    description: "The Jason Bourne franchise follows a former CIA assassin suffering from memory loss.",
-    media: [
-      { id: 1164, mediaType: "movie", title: "The Bourne Identity", releaseDate: "2002-06-14", runtime: 119, order: 1 },
-      { id: 1165, mediaType: "movie", title: "The Bourne Supremacy", releaseDate: "2004-07-23", runtime: 108, order: 2 },
-      { id: 1166, mediaType: "movie", title: "The Bourne Ultimatum", releaseDate: "2007-08-03", runtime: 115, order: 3 },
-      { id: 1167, mediaType: "movie", title: "The Bourne Legacy", releaseDate: "2012-08-10", runtime: 135, order: 4 },
-      { id: 1168, mediaType: "movie", title: "Jason Bourne", releaseDate: "2016-07-29", runtime: 123, order: 5 },
-    ],
+    description: "The amnesiac assassin unraveling Treadstone's secrets.",
+    collections: [31562],
   },
   {
-    id: "godfather",
-    name: "The Godfather",
-    description: "The Godfather trilogy follows the Corleone crime family.",
-    media: [
-      { id: 1169, mediaType: "movie", title: "The Godfather", releaseDate: "1972-03-24", runtime: 175, order: 1 },
-      { id: 1170, mediaType: "movie", title: "The Godfather Part II", releaseDate: "1974-12-20", runtime: 202, order: 2 },
-      { id: 1171, mediaType: "movie", title: "The Godfather Part III", releaseDate: "1990-12-25", runtime: 162, order: 3 },
-    ],
+    id: "oceans",
+    name: "Ocean's",
+    description: "Danny Ocean's crew and the art of the heist.",
+    collections: [304],
   },
   {
-    id: "knives-out",
-    name: "Knives Out",
-    description: "The Knives Out films follow detective Benoit Blanc solving murder mysteries.",
-    media: [
-      { id: 1172, mediaType: "movie", title: "Knives Out", releaseDate: "2019-11-27", runtime: 130, order: 1 },
-      { id: 1173, mediaType: "movie", title: "Glass Onion: A Knives Out Mystery", releaseDate: "2022-12-23", runtime: 139, order: 2 },
-      { id: 1174, mediaType: "movie", title: "Wake Up Dead Man: A Knives Out Mystery", releaseDate: "2025-11-26", runtime: 0, order: 3 },
-    ],
+    id: "expendables",
+    name: "The Expendables",
+    description: "Every action legend in one mercenary team.",
+    collections: [449993],
   },
   {
-    id: "kingsman",
-    name: "Kingsman",
-    description: "The Kingsman franchise follows a secret spy organization.",
-    media: [
-      { id: 1175, mediaType: "movie", title: "Kingsman: The Secret Service", releaseDate: "2014-12-13", runtime: 129, order: 1 },
-      { id: 1176, mediaType: "movie", title: "Kingsman: The Golden Circle", releaseDate: "2017-09-22", runtime: 141, order: 2 },
-      { id: 1177, mediaType: "movie", title: "The King's Man", releaseDate: "2021-12-22", runtime: 131, order: 0 },
-    ],
+    id: "back-to-the-future",
+    name: "Back to the Future",
+    description: "Marty McFly, Doc Brown, and the DeLorean time machine.",
+    collections: [264],
   },
   {
-    id: "karate-kid",
-    name: "Karate Kid",
-    description: "The Karate Kid franchise follows martial arts students and their mentors.",
-    media: [
-      { id: 1178, mediaType: "movie", title: "The Karate Kid", releaseDate: "1984-06-22", runtime: 126, order: 1 },
-      { id: 1179, mediaType: "movie", title: "The Karate Kid Part II", releaseDate: "1986-06-20", runtime: 113, order: 2 },
-      { id: 1180, mediaType: "movie", title: "The Karate Kid Part III", releaseDate: "1989-06-30", runtime: 112, order: 3 },
-      { id: 1181, mediaType: "movie", title: "The Next Karate Kid", releaseDate: "1994-08-12", runtime: 107, order: 4 },
-      { id: 1182, mediaType: "movie", title: "The Karate Kid", releaseDate: "2010-06-11", runtime: 140, order: 5 },
-      { id: 1183, mediaType: "tv", title: "Cobra Kai", releaseDate: "2018-05-02", episodeCount: 60, episodeRuntime: [30], order: 6 },
-    ],
+    id: "ghostbusters",
+    name: "Ghostbusters",
+    description: "Who you gonna call? Paranormal eliminators across generations.",
+    collections: [2980],
+  },
+  {
+    id: "die-hard",
+    name: "Die Hard",
+    description: "John McClane - the wrong guy in the wrong place at the wrong time. Yippee-ki-yay.",
+    collections: [1570],
+  },
+  {
+    id: "mad-max",
+    name: "Mad Max",
+    description: "The wasteland saga of Max Rockatansky and Furiosa.",
+    collections: [8945],
+  },
+  {
+    id: "men-in-black",
+    name: "Men in Black",
+    description: "The secret agency policing Earth's alien population.",
+    collections: [86055],
+  },
+  {
+    id: "tomb-raider",
+    name: "Tomb Raider",
+    description: "Lara Croft - the world's most famous archaeologist-adventurer.",
+    collections: [219788],
+  },
+  {
+    id: "godzilla",
+    name: "Godzilla (Toho)",
+    description: "The King of the Monsters - decades of Japanese kaiju cinema.",
+    collections: [374512],
+  },
+  {
+    id: "spider-man",
+    name: "Spider-Man",
+    description: "Every wall-crawler - Tobey, Andrew, Tom, and the animated Spider-Verse.",
+    collections: [556],
+    movies: [324857, 569094],
   },
   {
     id: "sonic",
     name: "Sonic the Hedgehog",
-    description: "The Sonic franchise follows the adventures of Sonic and his friends.",
-    media: [
-      { id: 1184, mediaType: "movie", title: "Sonic the Hedgehog", releaseDate: "2020-02-14", runtime: 99, order: 1 },
-      { id: 1185, mediaType: "movie", title: "Sonic the Hedgehog 2", releaseDate: "2022-04-08", runtime: 122, order: 2 },
-      { id: 1186, mediaType: "movie", title: "Sonic the Hedgehog 3", releaseDate: "2024-12-20", runtime: 0, order: 3 },
-      { id: 1187, mediaType: "tv", title: "Sonic Prime", releaseDate: "2022-12-15", episodeCount: 24, episodeRuntime: [25], order: 2 },
-    ],
+    description: "Gotta go fast - the blue blur's live-action adventures.",
+    collections: [720879],
+    tv: [205136],
   },
   {
-    id: "game-thrones",
-    name: "Game of Thrones",
-    description: "Game of Thrones is set in the fictional continents of Westeros and Essos.",
-    media: [
-      { id: 1188, mediaType: "tv", title: "Game of Thrones", releaseDate: "2011-04-17", episodeCount: 73, episodeRuntime: [60], order: 1 },
-      { id: 1189, mediaType: "tv", title: "House of the Dragon", releaseDate: "2022-08-21", episodeCount: 18, episodeRuntime: [60], order: 0 },
-    ],
+    id: "super-mario",
+    name: "Super Mario",
+    description: "The Mushroom Kingdom on the big screen.",
+    movies: [502356, 1167822],
+  },
+  {
+    id: "narnia",
+    name: "The Chronicles of Narnia",
+    description: "Through the wardrobe - C.S. Lewis's magical world.",
+    collections: [420],
   },
   {
     id: "blade-runner",
     name: "Blade Runner",
-    description: "The Blade Runner franchise is set in a dystopian future with bioengineered androids.",
-    media: [
-      { id: 1190, mediaType: "movie", title: "Blade Runner", releaseDate: "1982-06-25", runtime: 117, order: 1 },
-      { id: 1191, mediaType: "movie", title: "Blade Runner 2049", releaseDate: "2017-10-06", runtime: 164, order: 2 },
-      { id: 1192, mediaType: "tv", title: "Blade Runner 2099", releaseDate: "2025-01-01", episodeCount: 0, episodeRuntime: [60], order: 3 },
-    ],
+    description: "Replicants, rain, and Ridley Scott's neon noir.",
+    movies: [78, 335984],
   },
   {
-    id: "stephen-king",
-    name: "Stephen King Adaptations",
-    description: "Adaptations of Stephen King's horror and supernatural novels.",
-    media: [
-      { id: 1193, mediaType: "movie", title: "Carrie", releaseDate: "1976-11-03", runtime: 98, order: 1 },
-      { id: 1194, mediaType: "movie", title: "The Shining", releaseDate: "1980-05-23", runtime: 146, order: 2 },
-      { id: 1195, mediaType: "movie", title: "Christine", releaseDate: "1983-12-09", runtime: 110, order: 3 },
-      { id: 1196, mediaType: "movie", title: "Children of the Corn", releaseDate: "1984-03-09", runtime: 92, order: 4 },
-      { id: 1197, mediaType: "movie", title: "Pet Sematary", releaseDate: "1989-04-21", runtime: 103, order: 5 },
-      { id: 1198, mediaType: "movie", title: "Misery", releaseDate: "1990-11-30", runtime: 107, order: 6 },
-      { id: 1199, mediaType: "movie", title: "The Shawshank Redemption", releaseDate: "1994-09-23", runtime: 142, order: 7 },
-      { id: 1200, mediaType: "movie", title: "Dolores Claiborne", releaseDate: "1995-03-24", runtime: 132, order: 8 },
-      { id: 1201, mediaType: "movie", title: "The Green Mile", releaseDate: "1999-12-10", runtime: 189, order: 9 },
-      { id: 1202, mediaType: "movie", title: "It", releaseDate: "2017-09-08", runtime: 135, order: 10 },
-      { id: 1203, mediaType: "movie", title: "It Chapter Two", releaseDate: "2019-09-06", runtime: 169, order: 11 },
-      { id: 1204, mediaType: "movie", title: "Doctor Sleep", releaseDate: "2019-11-08", runtime: 152, order: 12 },
-      { id: 1205, mediaType: "movie", title: "Pet Sematary", releaseDate: "2019-04-05", runtime: 101, order: 13 },
-    ],
+    id: "alien-vs-predator",
+    name: "Alien vs. Predator",
+    description: "Whoever wins, we lose - the crossover films.",
+    collections: [416234],
   },
   {
-    id: "purge",
-    name: "The Purge",
-    description: "The Purge franchise is set in a future where all crime is legal for 12 hours annually.",
-    media: [
-      { id: 1206, mediaType: "movie", title: "The Purge", releaseDate: "2013-06-07", runtime: 85, order: 1 },
-      { id: 1207, mediaType: "movie", title: "The Purge: Anarchy", releaseDate: "2014-07-18", runtime: 103, order: 2 },
-      { id: 1208, mediaType: "movie", title: "The Purge: Election Year", releaseDate: "2016-07-01", runtime: 105, order: 3 },
-      { id: 1209, mediaType: "movie", title: "The First Purge", releaseDate: "2018-07-04", runtime: 98, order: 0 },
-      { id: 1210, mediaType: "movie", title: "The Forever Purge", releaseDate: "2021-07-02", runtime: 103, order: 4 },
-      { id: 1211, mediaType: "tv", title: "The Purge", releaseDate: "2018-09-04", episodeCount: 10, episodeRuntime: [45], order: 0 },
-    ],
+    id: "mummy",
+    name: "The Mummy",
+    description: "Ancient Egyptian curses and Brendan Fraser's adventure trilogy.",
+    collections: [1733],
   },
   {
-    id: "now-see",
-    name: "Now You See Me",
-    description: "The Now You See Me franchise follows illusionists who use magic to commit crimes.",
-    media: [
-      { id: 1212, mediaType: "movie", title: "Now You See Me", releaseDate: "2013-05-31", runtime: 115, order: 1 },
-      { id: 1213, mediaType: "movie", title: "Now You See Me 2", releaseDate: "2016-06-10", runtime: 129, order: 2 },
-    ],
+    id: "kingsman",
+    name: "Kingsman",
+    description: "Manners maketh man - the Savile Row spy agency.",
+    collections: [375574],
   },
   {
-    id: "taken",
-    name: "Taken",
-    description: "The Taken franchise follows former CIA operative Bryan Mills.",
-    media: [
-      { id: 1214, mediaType: "movie", title: "Taken", releaseDate: "2008-01-30", runtime: 93, order: 1 },
-      { id: 1215, mediaType: "movie", title: "Taken 2", releaseDate: "2012-10-05", runtime: 92, order: 2 },
-      { id: 1216, mediaType: "movie", title: "Taken 3", releaseDate: "2015-01-09", runtime: 109, order: 3 },
-    ],
+    id: "knives-out",
+    name: "Knives Out",
+    description: "Benoit Blanc's stylish murder mysteries.",
+    collections: [661335],
   },
   {
-    id: "transporter",
-    name: "The Transporter",
-    description: "The Transporter franchise follows Frank Martin, a professional driver and mercenary.",
-    media: [
-      { id: 1217, mediaType: "movie", title: "The Transporter", releaseDate: "2002-10-11", runtime: 92, order: 1 },
-      { id: 1218, mediaType: "movie", title: "Transporter 2", releaseDate: "2005-08-03", runtime: 88, order: 2 },
-      { id: 1219, mediaType: "movie", title: "Transporter 3", releaseDate: "2008-11-26", runtime: 104, order: 3 },
-      { id: 1220, mediaType: "movie", title: "The Transporter Refueled", releaseDate: "2015-09-04", runtime: 116, order: 4 },
-    ],
+    id: "karate-kid",
+    name: "The Karate Kid / Cobra Kai",
+    description: "Wax on, wax off - from Daniel LaRusso to Cobra Kai.",
+    collections: [2591],
+    tv: [77169],
   },
   {
-    id: "rush-hour",
-    name: "Rush Hour",
-    description: "The Rush Hour franchise follows detectives Lee and Carter.",
-    media: [
-      { id: 1221, mediaType: "movie", title: "Rush Hour", releaseDate: "1998-09-18", runtime: 98, order: 1 },
-      { id: 1222, mediaType: "movie", title: "Rush Hour 2", releaseDate: "2001-08-03", runtime: 90, order: 2 },
-      { id: 1223, mediaType: "movie", title: "Rush Hour 3", releaseDate: "2007-08-10", runtime: 113, order: 3 },
-    ],
+    id: "stranger-things",
+    name: "Stranger Things Universe",
+    description: "Hawkins, the Upside Down, and the kids who fought Vecna.",
+    tv: [66732],
   },
   {
-    id: "bad-boys",
-    name: "Bad Boys",
-    description: "The Bad Boys franchise follows Miami detectives Mike Lowrey and Marcus Burnett.",
-    media: [
-      { id: 1224, mediaType: "movie", title: "Bad Boys", releaseDate: "1995-04-07", runtime: 119, order: 1 },
-      { id: 1225, mediaType: "movie", title: "Bad Boys II", releaseDate: "2003-07-18", runtime: 146, order: 2 },
-      { id: 1226, mediaType: "movie", title: "Bad Boys for Life", releaseDate: "2020-01-17", runtime: 124, order: 3 },
-      { id: 1227, mediaType: "movie", title: "Bad Boys: Ride or Die", releaseDate: "2024-06-07", runtime: 115, order: 4 },
-    ],
+    id: "walking-dead",
+    name: "The Walking Dead",
+    description: "The zombie apocalypse saga - flagship show and its spin-offs.",
+    tv: [1402, 62286, 94405, 136815, 194586, 211684],
+  },
+  {
+    id: "breaking-bad",
+    name: "Breaking Bad Universe",
+    description: "Walter White's empire, Saul Goodman's story, and El Camino.",
+    tv: [1396, 60059],
+    movies: [559969],
+  },
+  {
+    id: "the-boys",
+    name: "The Boys Universe",
+    description: "Vought's supes and the vigilantes hunting them - plus Gen V.",
+    tv: [76479, 205715],
   },
 ];
 
-export function getUniverseById(id: string): Universe | undefined {
+export function getUniverseDef(id: string): UniverseDef | undefined {
   return universes.find((u) => u.id === id);
 }
 
-export function getAllUniverses(): Universe[] {
+export function getAllUniverseDefs(): UniverseDef[] {
   return universes;
+}
+
+/**
+ * Resolve a universe definition into fully-hydrated data from TMDB.
+ * All titles, posters, runtimes etc. come from the API.
+ */
+export async function resolveUniverse(def: UniverseDef): Promise<ResolvedUniverse> {
+  const media: UniverseMediaItem[] = [];
+  const collectionNames: string[] = [];
+  let posterPath: string | null = null;
+  let backdropPath: string | null = null;
+
+  const collectionJobs = (def.collections ?? []).map(async (cid) => {
+    try {
+      const col: TMDBCollection = await tmdb.collections.details(cid);
+      collectionNames.push(col.name);
+      if (!posterPath && col.poster_path) posterPath = col.poster_path;
+      if (!backdropPath && col.backdrop_path) backdropPath = col.backdrop_path;
+      for (const part of col.parts) {
+        media.push(partToMediaItem(part, col.name));
+      }
+    } catch {
+      // Skip collections that fail to load
+    }
+  });
+
+  const movieJobs = (def.movies ?? []).map(async (mid) => {
+    try {
+      const m: TMDBMovie = await tmdb.movies.details(mid);
+      media.push({
+        id: m.id,
+        mediaType: "movie",
+        title: m.title,
+        posterPath: m.poster_path,
+        backdropPath: m.backdrop_path,
+        releaseDate: m.release_date,
+        voteAverage: m.vote_average,
+        overview: m.overview,
+        runtime: m.runtime,
+      });
+      if (!posterPath && m.poster_path) posterPath = m.poster_path;
+      if (!backdropPath && m.backdrop_path) backdropPath = m.backdrop_path;
+    } catch {
+      // Skip
+    }
+  });
+
+  const tvJobs = (def.tv ?? []).map(async (tid) => {
+    try {
+      const t: TMDBTV = await tmdb.tv.details(tid);
+      media.push({
+        id: t.id,
+        mediaType: "tv",
+        title: t.name,
+        posterPath: t.poster_path,
+        backdropPath: t.backdrop_path,
+        releaseDate: t.first_air_date,
+        voteAverage: t.vote_average,
+        overview: t.overview,
+        episodeCount: t.number_of_episodes,
+        seasonCount: t.number_of_seasons,
+      });
+      if (!posterPath && t.poster_path) posterPath = t.poster_path;
+      if (!backdropPath && t.backdrop_path) backdropPath = t.backdrop_path;
+    } catch {
+      // Skip
+    }
+  });
+
+  await Promise.all([...collectionJobs, ...movieJobs, ...tvJobs]);
+
+  // Deduplicate by id+type and sort chronologically
+  const seen = new Set<string>();
+  const deduped = media.filter((item) => {
+    const key = `${item.mediaType}-${item.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  deduped.sort((a, b) => {
+    const da = a.releaseDate ? new Date(a.releaseDate).getTime() : Infinity;
+    const db = b.releaseDate ? new Date(b.releaseDate).getTime() : Infinity;
+    return da - db;
+  });
+
+  // Fallback images from first media item
+  const withPoster = deduped.find((m) => m.posterPath);
+  const withBackdrop = deduped.find((m) => m.backdropPath);
+  if (!posterPath && withPoster) posterPath = withPoster.posterPath;
+  if (!backdropPath && withBackdrop) backdropPath = withBackdrop.backdropPath;
+
+  return {
+    id: def.id,
+    name: def.name,
+    description: def.description,
+    posterPath,
+    backdropPath,
+    media: deduped,
+    collectionNames,
+  };
+}
+
+function partToMediaItem(part: TMDBCollectionPart, collectionName: string): UniverseMediaItem {
+  return {
+    id: part.id,
+    mediaType: "movie",
+    title: part.title,
+    posterPath: part.poster_path,
+    backdropPath: part.backdrop_path,
+    releaseDate: part.release_date,
+    voteAverage: part.vote_average ?? 0,
+    overview: part.overview,
+    collectionName,
+  };
+}
+
+/**
+ * Lightweight index resolution - returns just enough for universe cards
+ * without fetching every media item's full details.
+ */
+export interface UniverseCardData {
+  id: string;
+  name: string;
+  description: string;
+  posterPath: string | null;
+  backdropPath: string | null;
+  itemCount: number;
+}
+
+export async function resolveUniverseCards(): Promise<UniverseCardData[]> {
+  const cards = await Promise.all(
+    universes.map(async (def): Promise<UniverseCardData> => {
+      let posterPath: string | null = null;
+      let backdropPath: string | null = null;
+      let itemCount = (def.movies?.length ?? 0) + (def.tv?.length ?? 0);
+
+      const collectionResults = await Promise.all(
+        (def.collections ?? []).map(async (cid) => {
+          try {
+            return await tmdb.collections.details(cid);
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      for (const col of collectionResults) {
+        if (!col) continue;
+        itemCount += col.parts.length;
+        if (!posterPath && col.poster_path) posterPath = col.poster_path;
+        if (!backdropPath && col.backdrop_path) backdropPath = col.backdrop_path;
+      }
+
+      // If no collection images, fetch one representative title for art
+      if (!posterPath && (def.movies?.length || def.tv?.length)) {
+        try {
+          if (def.movies?.length) {
+            const m = await tmdb.movies.details(def.movies[0]);
+            posterPath = m.poster_path;
+            backdropPath = m.backdrop_path;
+          } else if (def.tv?.length) {
+            const t = await tmdb.tv.details(def.tv[0]);
+            posterPath = t.poster_path;
+            backdropPath = t.backdrop_path;
+          }
+        } catch {
+          // no art
+        }
+      }
+
+      return {
+        id: def.id,
+        name: def.name,
+        description: def.description,
+        posterPath,
+        backdropPath,
+        itemCount,
+      };
+    })
+  );
+  return cards;
 }
