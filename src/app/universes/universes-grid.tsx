@@ -36,7 +36,7 @@ export function UniversesGrid({ cards }: { cards: UniverseCardData[] }) {
           <p className="text-lg">No universes found matching &quot;{query}&quot;</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filtered.map((card) => (
             <UniverseCard key={card.id} card={card} />
           ))}
@@ -75,11 +75,11 @@ function UniverseCard({ card }: { card: UniverseCardData }) {
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
 
       {/* Content */}
-      <div className="absolute inset-x-0 bottom-0 p-3">
-        <h3 className="font-bold text-white text-sm leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+      <div className="absolute inset-x-0 bottom-0 p-4">
+        <h3 className="font-bold text-white text-lg leading-tight line-clamp-1 group-hover:text-primary transition-colors">
           {card.name}
         </h3>
-        <p className="text-[11px] text-white/60 mt-0.5">
+        <p className="text-xs text-white/60 mt-1">
           {card.itemCount} title{card.itemCount !== 1 ? "s" : ""}
         </p>
       </div>
