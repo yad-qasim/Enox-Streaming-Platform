@@ -197,6 +197,15 @@ export interface TMDBCollectionPart {
   popularity?: number;
 }
 
+export interface TMDBCollectionSearchResult {
+  id: number;
+  name: string;
+  original_language?: string;
+  overview?: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+}
+
 export type MediaType = "movie" | "tv";
 
 export type SearchResultMediaType = MediaType | "person";
@@ -303,6 +312,8 @@ export const tmdb = {
       tmdbFetch<TMDBPageResponse<TMDBTV>>(`/search/tv`, { query, page, include_adult: false }),
     person: (query: string, page = 1) =>
       tmdbFetch<TMDBPageResponse<TMDBPerson>>(`/search/person`, { query, page, include_adult: false }),
+    collections: (query: string, page = 1) =>
+      tmdbFetch<TMDBPageResponse<TMDBCollectionSearchResult>>(`/search/collection`, { query, page, include_adult: false }),
   },
 
   person: {
