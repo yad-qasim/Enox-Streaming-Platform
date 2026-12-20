@@ -2,7 +2,7 @@ import { tmdb } from "@/lib/tmdb";
 import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
 import { InfiniteGrid } from "@/components/infinite-grid";
-import { AdLeaderboard, AdRectangle } from "@/components/ads";
+import { AdLeaderboard, AdRectangle, AdsterraNative } from "@/components/ads";
 import type { Metadata } from "next";
 
 export const revalidate = 300;
@@ -95,6 +95,8 @@ export default async function MoviesPage() {
       </Carousel>
 
       <AdRectangle />
+
+      <AdsterraNative />
 
       <Carousel title="Upcoming">
         {upcoming.results.map((movie) => (

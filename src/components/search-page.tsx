@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, X, Film, Tv, Star, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MediaCard } from "@/components/media-card";
 import { cn } from "@/lib/utils";
+import { AdRectangle } from "@/components/ads";
 
 interface MediaItem {
   id: number;
@@ -384,16 +385,22 @@ export function SearchPage() {
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               {results.map((item, i) => (
-                <MediaCard
-                  key={`${item.mediaType}-${item.id}-${i}`}
-                  id={item.id}
-                  mediaType={item.mediaType}
-                  title={item.title}
-                  posterPath={item.poster_path}
-                  releaseDate={item.release_date || item.first_air_date || null}
-                  voteAverage={item.vote_average}
-                  overview={item.overview}
-                />
+                <Fragment key={`${item.mediaType}-${item.id}-${i}`}>
+                  <MediaCard
+                    id={item.id}
+                    mediaType={item.mediaType}
+                    title={item.title}
+                    posterPath={item.poster_path}
+                    releaseDate={item.release_date || item.first_air_date || null}
+                    voteAverage={item.vote_average}
+                    overview={item.overview}
+                  />
+                  {(i + 1) % 12 === 0 && i < results.length - 1 && (
+                    <div className="w-full flex justify-center py-2">
+                      <AdRectangle />
+                    </div>
+                  )}
+                </Fragment>
               ))}
             </div>
             {page < totalPages && (
