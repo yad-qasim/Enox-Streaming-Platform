@@ -52,6 +52,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <meta name="google-adsense-account" content="ca-pub-6941359487695831" />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-HFCY7JJNB5"
           strategy="afterInteractive"
