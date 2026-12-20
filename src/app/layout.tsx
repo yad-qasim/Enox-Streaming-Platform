@@ -71,6 +71,16 @@ export default function RootLayout({
           crossOrigin="anonymous"
           strategy="afterInteractive"
         />
+        <Script
+          src="https://bancadeltempoidea.org/14/bd30796c4515ae3b1117e69a558c359f"
+          data-cfasync="false"
+          strategy="afterInteractive"
+        />
+        <Script
+          src="https://aarems.org/1/d95ea3ce8dc53abf3314b2a6cfaa768c"
+          data-cfasync="false"
+          strategy="afterInteractive"
+        />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <Providers>
