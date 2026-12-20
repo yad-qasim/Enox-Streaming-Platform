@@ -64,6 +64,12 @@ export default function RootLayout({
             gtag('config', 'G-HFCY7JJNB5');
           `}
         </Script>
+        <Script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6941359487695831"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <Providers>
