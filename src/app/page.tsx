@@ -6,6 +6,7 @@ import { ContinueWatchingSection } from "@/components/continue-watching";
 import { TrendingSection } from "@/components/trending-section";
 import { PersonalizedRecommendations } from "@/components/personalized-recommendations";
 import { UpcomingEpisodes } from "@/components/upcoming-episodes";
+import { AdLeaderboard, AdRectangle, AdsterraNative } from "@/components/ads";
 import { auth } from "@/lib/auth";
 import { ContinueWatching } from "@/lib/models";
 import { connectDB } from "@/lib/db";
@@ -44,6 +45,8 @@ export default async function HomePage() {
       </div>
 
       <div className="space-y-8 -mt-8 relative z-10">
+        <AdLeaderboard />
+
         {continueWatching.length > 0 && (
           <Carousel title="Continue Watching">
             {continueWatching.map((item) => (
@@ -65,6 +68,8 @@ export default async function HomePage() {
         <TrendingSection />
 
         <PersonalizedRecommendations />
+
+        <AdsterraNative />
 
         <Carousel title="Popular Movies">
           {homeData.popularMovies.map((movie) => (
@@ -126,6 +131,8 @@ export default async function HomePage() {
             />
           ))}
         </Carousel>
+
+        <AdRectangle />
 
         <Carousel title="Top Rated TV Shows">
           {homeData.topRatedTV.map((show) => (

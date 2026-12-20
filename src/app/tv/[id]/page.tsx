@@ -15,6 +15,7 @@ import { FavoriteButton, WatchLaterButton } from "@/components/favorite-button";
 import { SeasonEpisodes } from "@/components/season-episodes";
 import { NextEpisodeBanner } from "@/components/next-episode-banner";
 import { EpisodeHeatmap } from "@/components/episode-heatmap";
+import { AdRectangle } from "@/components/ads";
 import { formatRuntime, formatDate, truncate } from "@/lib/utils";
 
 interface PageProps {
@@ -221,6 +222,8 @@ export default async function TVDetailPage({ params }: PageProps) {
         </div>
 
         <div className="max-w-6xl mx-auto mt-12 space-y-8">
+          <AdRectangle />
+
           {nextEpisode && (
             <NextEpisodeBanner
               tvId={tvId}
