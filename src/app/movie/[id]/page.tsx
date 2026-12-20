@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
 import { FavoriteButton, WatchLaterButton } from "@/components/favorite-button";
-import { AdRectangle } from "@/components/ads";
+import { AdLeaderboard, AdRectangle } from "@/components/ads";
 import { formatRuntime, formatCurrency, formatDate, truncate } from "@/lib/utils";
 
 interface PageProps {
@@ -332,6 +332,10 @@ export default async function MovieDetailPage({ params }: PageProps) {
             </section>
           )}
         </div>
+      </div>
+
+      <div className="px-4 sm:px-6 lg:px-8 pb-12">
+        <AdLeaderboard />
       </div>
 
       <script

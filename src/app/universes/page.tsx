@@ -1,5 +1,6 @@
 import { resolveUniverseCards } from "@/lib/universes";
 import { UniversesGrid } from "./universes-grid";
+import { AdRectangle } from "@/components/ads";
 
 export const metadata = {
   title: "Universes - Enoxx",
@@ -21,6 +22,7 @@ export default async function UniversesPage() {
           </p>
         </div>
         <UniversesGrid cards={cards} />
+        <AdRectangle />
       </div>
     </div>
   );

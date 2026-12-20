@@ -15,7 +15,7 @@ import { FavoriteButton, WatchLaterButton } from "@/components/favorite-button";
 import { SeasonEpisodes } from "@/components/season-episodes";
 import { NextEpisodeBanner } from "@/components/next-episode-banner";
 import { EpisodeHeatmap } from "@/components/episode-heatmap";
-import { AdRectangle } from "@/components/ads";
+import { AdLeaderboard, AdRectangle } from "@/components/ads";
 import { formatRuntime, formatDate, truncate } from "@/lib/utils";
 
 interface PageProps {
@@ -325,6 +325,10 @@ export default async function TVDetailPage({ params }: PageProps) {
             </Carousel>
           )}
         </div>
+      </div>
+
+      <div className="px-4 sm:px-6 lg:px-8 pb-12">
+        <AdLeaderboard />
       </div>
 
       <script

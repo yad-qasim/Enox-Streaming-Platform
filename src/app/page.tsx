@@ -180,6 +180,8 @@ export default async function HomePage() {
         </Carousel>
 
         <UpcomingEpisodes />
+
+        <AdRectangle />
       </div>
     </div>
   );

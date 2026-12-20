@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { Types } from "mongoose";
 import { MediaCard } from "@/components/media-card";
 import { LocalList } from "@/components/local-list";
+import { AdRectangle } from "@/components/ads";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -46,6 +47,8 @@ export default async function WatchLaterPage() {
           ))}
         </div>
       )}
+
+      <AdRectangle />
     </div>
   );
 }

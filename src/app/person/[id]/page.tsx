@@ -6,6 +6,7 @@ import { tmdb } from "@/lib/tmdb";
 import { MediaCard } from "@/components/media-card";
 import { Carousel } from "@/components/carousel";
 import { formatDate, truncate } from "@/lib/utils";
+import { AdRectangle } from "@/components/ads";
 
 export const revalidate = 3600;
 
@@ -260,6 +261,8 @@ export default async function PersonPage({ params }: PageProps) {
               </Carousel>
             </div>
           )}
+
+          <AdRectangle />
         </div>
       </div>
     </div>

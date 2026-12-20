@@ -2,6 +2,7 @@ import { tmdb } from "@/lib/tmdb";
 import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
 import { InfiniteGrid } from "@/components/infinite-grid";
+import { AdLeaderboard, AdRectangle } from "@/components/ads";
 import type { Metadata } from "next";
 
 export const revalidate = 300;
@@ -27,6 +28,8 @@ export default async function TVPage() {
         <h1 className="text-3xl font-black tracking-tight">TV Shows</h1>
         <p className="text-muted-foreground mt-1">Discover and stream the latest TV series</p>
       </div>
+
+      <AdLeaderboard />
 
       <Carousel title="Trending This Week">
         {trending.results.map((show, i) => (
@@ -59,6 +62,8 @@ export default async function TVPage() {
         ))}
       </Carousel>
 
+      <AdRectangle />
+
       <Carousel title="On The Air">
         {onTheAir.results.map((show) => (
           <MediaCard
@@ -89,6 +94,8 @@ export default async function TVPage() {
         ))}
       </Carousel>
 
+      <AdRectangle />
+
       <Carousel title="Top Rated">
         {topRated.results.map((show) => (
           <MediaCard
@@ -103,6 +110,8 @@ export default async function TVPage() {
           />
         ))}
       </Carousel>
+
+      <AdRectangle />
 
       <InfiniteGrid
         title="More TV Shows"
