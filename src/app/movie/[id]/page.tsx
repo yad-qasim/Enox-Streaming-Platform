@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Play, Star, Clock, Calendar, DollarSign, Building2, Film, User } from "lucide-react";
 
-export const revalidate = 3600;
 import { tmdb } from "@/lib/tmdb";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +12,9 @@ import { MediaCard } from "@/components/media-card";
 import { FavoriteButton, WatchLaterButton } from "@/components/favorite-button";
 import { AdLeaderboard, AdRectangle } from "@/components/ads";
 import { formatRuntime, formatCurrency, formatDate, truncate } from "@/lib/utils";
+import { isValidYouTubeKey, parseTmdbId } from "@/lib/validation";
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -21,7 +23,9 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   try {
-    const movie = await tmdb.movies.details(Number(id));
+    const movieId = parseTmdbId(id);
+    if (!movieId) throw new Error("Invalid movie id");
+    const movie = await tmdb.movies.details(movieId);
     return {
       title: movie.title,
       description: truncate(movie.overview, 160),
@@ -43,7 +47,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function MovieDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const movieId = Number(id);
+  const movieId = parseTmdbId(id);
+  if (!movieId) notFound();
 
   let movie;
   try {
@@ -61,7 +66,7 @@ export default async function MovieDetailPage({ params }: PageProps) {
   const cast = credits?.cast?.slice(0, 20) ?? [];
   const director = credits?.crew?.find((c: { job: string }) => c.job === "Director");
   const writers = credits?.crew?.filter((c: { job: string }) => c.job === "Writer" || c.job === "Screenplay" || c.job === "Story").slice(0, 3) ?? [];
-  const trailer = videos?.results?.find((v: { type: string; site: string }) => v.type === "Trailer" && v.site === "YouTube");
+  const trailer = videos?.results?.find((v: { key: string; type: string; site: string }) => v.type === "Trailer" && v.site === "YouTube" && isValidYouTubeKey(v.key));
   const recs = recommendations?.results?.slice(0, 20) ?? [];
   const sim = similar?.results?.slice(0, 20) ?? [];
   const reviewList = reviews?.results?.slice(0, 5) ?? [];
@@ -355,7 +360,7 @@ export default async function MovieDetailPage({ params }: PageProps) {
               ratingCount: movie.vote_count,
             } : undefined,
             genre: movie.genres?.map((g) => g.name).join(", "),
-          }),
+          }).replace(/</g, "\u003c"),
         }}
       />
     </div>

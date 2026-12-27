@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Play, ChevronDown, Check, Clock } from "lucide-react";
-import { tmdb, type TMDBSeason } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb-image";
+import type { TMDBSeason } from "@/lib/tmdb";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatRuntime } from "@/lib/utils";
@@ -76,7 +77,7 @@ export function SeasonEpisodes({ tvId, seasons }: SeasonEpisodesProps) {
                 <div className="relative w-40 h-24 shrink-0 rounded-lg overflow-hidden bg-muted">
                   {episodes[0].still_path ? (
                     <Image
-                      src={tmdb.image.still(episodes[0].still_path, "w300")!}
+                      src={tmdbImage.still(episodes[0].still_path, "w300")!}
                       alt={episodes[0].name}
                       fill
                       sizes="160px"
@@ -134,7 +135,7 @@ export function SeasonEpisodes({ tvId, seasons }: SeasonEpisodesProps) {
               <div className="relative w-40 h-24 shrink-0 rounded-lg overflow-hidden bg-muted">
                 {episode.still_path ? (
                   <Image
-                    src={tmdb.image.still(episode.still_path, "w300")!}
+                    src={tmdbImage.still(episode.still_path, "w300")!}
                     alt={episode.name}
                     fill
                     sizes="160px"

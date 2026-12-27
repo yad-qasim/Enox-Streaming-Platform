@@ -6,9 +6,10 @@ import { tmdb } from "@/lib/tmdb";
 import { MediaCard } from "@/components/media-card";
 import { Carousel } from "@/components/carousel";
 import { formatDate, truncate } from "@/lib/utils";
+import { parseTmdbId } from "@/lib/validation";
 import { AdRectangle } from "@/components/ads";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -17,7 +18,9 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   try {
-    const person = await tmdb.person.details(Number(id));
+    const personId = parseTmdbId(id);
+    if (!personId) throw new Error("Invalid person id");
+    const person = await tmdb.person.details(personId);
     return {
       title: person.name,
       description: truncate(person.biography || `${person.name} - ${person.known_for_department}`, 160),
@@ -34,7 +37,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PersonPage({ params }: PageProps) {
   const { id } = await params;
-  const personId = Number(id);
+  const personId = parseTmdbId(id);
+  if (!personId) notFound();
 
   let person;
   let credits;

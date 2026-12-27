@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Play, Star } from "lucide-react";
-import { tmdb } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb-image";
 import { cn, formatYear } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -34,7 +34,7 @@ export function MediaCard({
   className,
   priority,
 }: MediaCardProps) {
-  const poster = tmdb.image.poster(posterPath, "w342");
+  const poster = tmdbImage.poster(posterPath, "w342");
   const href = `/${mediaType}/${id}`;
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [showTrailer, setShowTrailer] = useState(false);
@@ -50,17 +50,9 @@ export function MediaCard({
       return;
     }
     try {
-      const data = mediaType === "movie"
-        ? await tmdb.movies.videos(id)
-        : await tmdb.tv.details(id).then((show) => {
-            const videos = (show as never as { videos?: { results: Array<{ key: string; site: string; type: string; official: boolean }> } }).videos;
-            return { results: videos?.results ?? [] };
-          });
-      const trailer = data.results?.find(
-        (v: { site: string; type: string; official?: boolean }) =>
-          v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser")
-      );
-      const key = trailer?.key ?? null;
+      const response = await fetch(`/api/trailer?tmdbId=${id}&mediaType=${mediaType}`);
+      const data = (await response.json()) as { trailerKey?: string | null };
+      const key = data.trailerKey ?? null;
       trailerCache.set(cacheKey, key);
       setTrailerKey(key);
     } catch {

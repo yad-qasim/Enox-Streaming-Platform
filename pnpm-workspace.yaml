@@ -1,7 +1,12 @@
+overrides:
+  browserslist: ^4.28.7
+  baseline-browser-mapping: ^2.11.0
+  source-map-js: ^1.2.2
+  semver@<6.3.2: 6.3.2
+peerDependencyRules:
+  allowedVersions:
+    mongodb: ^7
 allowBuilds:
-  '@prisma/client': set this to true or false
-  '@prisma/engines': true
-  prisma: true
   sharp: true
   unrs-resolver: true
 ignoredBuiltDependencies:

@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Play, Star, Calendar, Tv, User, ChevronDown, Check } from "lucide-react";
 
-export const revalidate = 3600;
 import { tmdb, type TMDBSeason, type TMDBEpisode } from "@/lib/tmdb";
 import { tvmaze } from "@/lib/tvmaze";
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,9 @@ import { NextEpisodeBanner } from "@/components/next-episode-banner";
 import { EpisodeHeatmap } from "@/components/episode-heatmap";
 import { AdLeaderboard, AdRectangle } from "@/components/ads";
 import { formatRuntime, formatDate, truncate } from "@/lib/utils";
+import { isValidYouTubeKey, parseTmdbId } from "@/lib/validation";
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -25,7 +27,9 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   try {
-    const tv = await tmdb.tv.details(Number(id));
+    const tvId = parseTmdbId(id);
+    if (!tvId) throw new Error("Invalid TV id");
+    const tv = await tmdb.tv.details(tvId);
     return {
       title: tv.name,
       description: truncate(tv.overview, 160),
@@ -47,7 +51,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TVDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const tvId = Number(id);
+  const tvId = parseTmdbId(id);
+  if (!tvId) notFound();
 
   let show;
   try {
@@ -119,7 +124,7 @@ export default async function TVDetailPage({ params }: PageProps) {
   const similar = (show as never as { similar?: { results: typeof show[] } }).similar;
 
   const cast = credits?.cast?.slice(0, 20) ?? [];
-  const trailer = videos?.results?.find((v: { type: string; site: string }) => v.type === "Trailer" && v.site === "YouTube");
+  const trailer = videos?.results?.find((v: { key: string; type: string; site: string }) => v.type === "Trailer" && v.site === "YouTube" && isValidYouTubeKey(v.key));
   const recs = recommendations?.results?.slice(0, 20) ?? [];
   const sim = similar?.results?.slice(0, 20) ?? [];
   const seasons = show.seasons?.filter((s) => s.season_number > 0) ?? [];
@@ -348,7 +353,7 @@ export default async function TVDetailPage({ params }: PageProps) {
               ratingCount: show.vote_count,
             } : undefined,
             genre: show.genres?.map((g) => g.name).join(", "),
-          }),
+          }).replace(/</g, "\u003c"),
         }}
       />
     </div>

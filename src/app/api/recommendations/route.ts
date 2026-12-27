@@ -7,7 +7,7 @@ import { Types } from "mongoose";
 
 export async function GET() {
   const session = await auth();
-  let historyItems: Array<{ tmdbId: number; mediaType: "movie" | "tv"; title: string }> = [];
+  const historyItems: Array<{ tmdbId: number; mediaType: "movie" | "tv"; title: string }> = [];
 
   if (session?.user?.id) {
     await connectDB();

@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { env } from "@/lib/env";
 
 export async function GET() {
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-  const zoneId = process.env.CLOUDFLARE_ZONE_ID;
+  const session = await auth();
+  if (!session?.user?.isAdmin) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const apiToken = env.CLOUDFLARE_API_TOKEN;
+  const zoneId = env.CLOUDFLARE_ZONE_ID;
 
   if (!apiToken || !zoneId) {
     return NextResponse.json(
@@ -14,7 +21,6 @@ export async function GET() {
   const now = new Date();
   const today = now.toISOString().split("T")[0];
   const yesterday = new Date(now.getTime() - 86400000).toISOString().split("T")[0];
-  const sevenDaysAgo = new Date(now.getTime() - 6 * 86400000).toISOString().split("T")[0];
   const thirtyDaysAgo = new Date(now.getTime() - 29 * 86400000).toISOString().split("T")[0];
 
   async function cfQuery(dateGeq: string, dateLeq: string, limit: number) {
@@ -155,6 +161,6 @@ export async function GET() {
     });
   } catch (err) {
     console.error("Analytics error:", err);
-    return NextResponse.json({ error: "Failed to fetch analytics", detail: String(err) }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch analytics" }, { status: 500 });
   }
 }

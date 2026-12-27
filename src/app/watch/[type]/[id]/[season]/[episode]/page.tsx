@@ -7,6 +7,7 @@ import { Carousel } from "@/components/carousel";
 import { MediaCard } from "@/components/media-card";
 import { getPlayerSources } from "@/server/player/provider";
 import { playerConfig } from "@/lib/env";
+import { parseTmdbId } from "@/lib/validation";
 import { ChevronLeft } from "lucide-react";
 
 interface PageProps {
@@ -15,9 +16,17 @@ interface PageProps {
 
 export default async function WatchTVEpisodePage({ params }: PageProps) {
   const { id, season, episode } = await params;
-  const tmdbId = Number(id);
+  const tmdbId = parseTmdbId(id);
   const seasonNum = Number(season);
   const episodeNum = Number(episode);
+
+  if (
+    !tmdbId ||
+    !Number.isInteger(seasonNum) || seasonNum < 1 || seasonNum > 1000 ||
+    !Number.isInteger(episodeNum) || episodeNum < 1 || episodeNum > 10000
+  ) {
+    notFound();
+  }
 
   let title = "TV Show";
   let backdropPath: string | null = null;

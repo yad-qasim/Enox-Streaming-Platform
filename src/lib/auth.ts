@@ -2,91 +2,85 @@ import NextAuth from "next-auth";
 import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import { MongoClient } from "mongodb";
 import Google from "next-auth/providers/google";
+import GitHub from "next-auth/providers/github";
 import Credentials from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
 import { User } from "@/lib/models";
 import { connectDB } from "@/lib/db";
 import { env, adminEmails } from "@/lib/env";
-import bcrypt from "bcryptjs";
+import { getClientIP, rateLimit } from "@/lib/rate-limit";
 
 const client = new MongoClient(env.DATABASE_URL);
-const clientPromise = client.connect();
 
 const isProduction = process.env.NODE_ENV === "production";
 const cookiePrefix = isProduction ? "__Secure-" : "";
 const cookieSecure = isProduction;
 
+const secureCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  path: "/",
+  secure: cookieSecure,
+};
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: MongoDBAdapter(clientPromise),
-  session: { strategy: "jwt" },
+  adapter: MongoDBAdapter(client),
+  session: {
+    strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60,
+  },
   pages: {
     signIn: "/login",
   },
   cookies: {
     sessionToken: {
       name: `${cookiePrefix}authjs.session-token`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: cookieSecure,
-      },
+      options: secureCookieOptions,
     },
     callbackUrl: {
       name: `${cookiePrefix}authjs.callback-url`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: cookieSecure,
-      },
+      options: secureCookieOptions,
     },
     csrfToken: {
       name: `${cookiePrefix}authjs.csrf-token`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: cookieSecure,
-      },
+      options: secureCookieOptions,
     },
     pkceCodeVerifier: {
       name: `${cookiePrefix}authjs.pkce-code-verifier`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: cookieSecure,
-      },
+      options: secureCookieOptions,
     },
     state: {
       name: `${cookiePrefix}authjs.state`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: cookieSecure,
-      },
+      options: secureCookieOptions,
     },
     nonce: {
       name: `${cookiePrefix}authjs.nonce`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: cookieSecure,
-      },
+      options: secureCookieOptions,
     },
   },
   providers: [
-    Google({
-      clientId: env.AUTH_GOOGLE_ID!,
-      clientSecret: env.AUTH_GOOGLE_SECRET!,
-      authorization: {
-        params: {
-          redirect_uri: `${env.NEXTAUTH_URL}/api/auth/callback/google`,
-        },
-      },
-    }),
+    ...(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET
+      ? [
+          Google({
+            clientId: env.AUTH_GOOGLE_ID,
+            clientSecret: env.AUTH_GOOGLE_SECRET,
+            authorization: {
+              params: {
+                redirect_uri: `${env.NEXTAUTH_URL}/api/auth/callback/google`,
+              },
+            },
+          }),
+        ]
+      : []),
+    ...(env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET
+      ? [
+          GitHub({
+            clientId: env.AUTH_GITHUB_ID,
+            clientSecret: env.AUTH_GITHUB_SECRET,
+          }),
+        ]
+      : []),
     Credentials({
       name: "Email",
       credentials: {
@@ -94,13 +88,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const email = credentials?.email as string | undefined;
-        const password = credentials?.password as string | undefined;
-        if (!email || !password) return null;
+        const email = typeof credentials?.email === "string"
+          ? credentials.email.trim().toLowerCase()
+          : undefined;
+        const password = typeof credentials?.password === "string"
+          ? credentials.password
+          : undefined;
+        if (!email || !password || email.length > 320 || password.length > 100) return null;
 
         await connectDB();
-        const user = await User.findOne({ email });
-        if (!user || !user.password) return null;
+        const user = await User.findOne({ email }).select("+password");
+        if (!user?.password) return null;
 
         const valid = await bcrypt.compare(password, user.password);
         if (!valid) return null;
@@ -110,6 +108,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           name: user.name,
           image: user.image,
+          role: user.role,
+          isGuest: user.isGuest,
         };
       },
     }),
@@ -117,16 +117,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       id: "guest",
       name: "Guest",
       credentials: {},
-      async authorize() {
+      async authorize(_credentials, request) {
+        const limit = rateLimit(`guest:${getClientIP(request)}`, 10);
+        if (!limit.success) return null;
+
         await connectDB();
-        const guestId = `guest-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         const user = await User.create({
           name: "Guest",
-          email: `${guestId}@guest.enox`,
+          email: `guest-${randomUUID()}@guest.enox`,
           isGuest: true,
           role: "user",
+          guestExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         });
-        return { id: user._id.toString(), email: user.email, name: user.name };
+        return {
+          id: user._id.toString(),
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          isGuest: user.isGuest,
+        };
       },
     }),
   ],
@@ -134,19 +143,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = (user as { role?: string }).role ?? "user";
-        token.isGuest = (user as { isGuest?: boolean }).isGuest ?? false;
+        token.role = user.role ?? "user";
+        token.isGuest = user.isGuest ?? false;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
+        const email = (session.user.email ?? "").toLowerCase();
         session.user.id = token.id as string;
         session.user.role = (token.role as string) ?? "user";
         session.user.isGuest = (token.isGuest as boolean) ?? false;
-        session.user.isAdmin = adminEmails.includes(
-          (session.user.email ?? "").toLowerCase()
-        );
+        session.user.isAdmin = session.user.role === "admin" || adminEmails.includes(email);
       }
       return session;
     },

@@ -9,6 +9,7 @@ export interface IUser extends Document {
   password: string | null;
   role: "user" | "admin";
   isGuest: boolean;
+  guestExpiresAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,6 +23,7 @@ const UserSchema = new Schema(
     password: { type: String, default: null },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isGuest: { type: Boolean, default: false },
+    guestExpiresAt: { type: Date, default: null, index: { sparse: true, expireAfterSeconds: 0 } },
   },
   { timestamps: true }
 );

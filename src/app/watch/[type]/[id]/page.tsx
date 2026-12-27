@@ -9,6 +9,7 @@ import { MediaCard } from "@/components/media-card";
 import { EpisodeBadge } from "@/components/episode-badge";
 import { getPlayerSources } from "@/server/player/provider";
 import { playerConfig } from "@/lib/env";
+import { parseTmdbId } from "@/lib/validation";
 import { ChevronLeft } from "lucide-react";
 
 interface PageProps {
@@ -27,11 +28,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function WatchPage({ params }: PageProps) {
   const { type, id, season, episode } = await params;
   const mediaType = type as "movie" | "tv";
-  const tmdbId = Number(id);
+  const tmdbId = parseTmdbId(id);
   const seasonNum = season ? Number(season) : undefined;
   const episodeNum = episode ? Number(episode) : undefined;
 
-  if (mediaType !== "movie" && mediaType !== "tv") {
+  if (
+    (mediaType !== "movie" && mediaType !== "tv") ||
+    !tmdbId ||
+    (seasonNum !== undefined && (!Number.isInteger(seasonNum) || seasonNum < 1 || seasonNum > 1000)) ||
+    (episodeNum !== undefined && (!Number.isInteger(episodeNum) || episodeNum < 1 || episodeNum > 10000))
+  ) {
     notFound();
   }
 

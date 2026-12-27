@@ -40,6 +40,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(env.APP_URL),
 };
 
+const adsenseClient = env.ADSENSE_PUBLISHER_ID ?? env.NEXT_PUBLIC_ADSENSE_CLIENT;
+const gaId = env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID;
+const popunderUrl = env.NEXT_PUBLIC_ADSTERRA_POPUNDER_URL?.startsWith("https://")
+  ? env.NEXT_PUBLIC_ADSTERRA_POPUNDER_URL
+  : undefined;
+const socialBarUrl = env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_URL?.startsWith("https://")
+  ? env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_URL
+  : undefined;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -52,27 +61,33 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <meta name="google-adsense-account" content="ca-pub-6941359487695831" />
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-HFCY7JJNB5"
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-HFCY7JJNB5');
-          `}
-        </Script>
-        <Script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6941359487695831"
-          crossOrigin="anonymous"
-          strategy="afterInteractive"
-        />
-        <script data-cfasync="false" src="https://bancadeltempoidea.org/14/bd30796c4515ae3b1117e69a558c359f"></script>
-        <script data-cfasync="false" src="https://aarems.org/1/d95ea3ce8dc53abf3314b2a6cfaa768c"></script>
+        {adsenseClient && <meta name="google-adsense-account" content={adsenseClient} />}
+        {gaId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${gaId}');
+              `}
+            </Script>
+          </>
+        )}
+        {adsenseClient && (
+          <Script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
+            crossOrigin="anonymous"
+            strategy="afterInteractive"
+          />
+        )}
+        {popunderUrl && <Script data-cfasync="false" src={popunderUrl} strategy="afterInteractive" />}
+        {socialBarUrl && <Script data-cfasync="false" src={socialBarUrl} strategy="afterInteractive" />}
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <Providers>

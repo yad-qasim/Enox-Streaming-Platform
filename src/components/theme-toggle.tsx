@@ -9,6 +9,15 @@ export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
 
+  function applyTheme(t: Theme) {
+    const root = document.documentElement;
+    if (t === "light") {
+      root.setAttribute("data-theme", "light");
+    } else {
+      root.removeAttribute("data-theme");
+    }
+  }
+
   useEffect(() => {
     setMounted(true);
     const stored = localStorage.getItem("enox:theme") as Theme | null;
@@ -17,15 +26,6 @@ export function ThemeToggle() {
       applyTheme(stored);
     }
   }, []);
-
-  const applyTheme = (t: Theme) => {
-    const root = document.documentElement;
-    if (t === "light") {
-      root.setAttribute("data-theme", "light");
-    } else {
-      root.removeAttribute("data-theme");
-    }
-  };
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";

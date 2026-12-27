@@ -7,7 +7,7 @@ export const metadata = {
   description: "Explore interconnected film and television universes",
 };
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export default async function UniversesPage() {
   const cards = await resolveUniverseCards();

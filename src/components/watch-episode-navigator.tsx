@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Play, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { tmdbImage, type TMDBSeason, type TMDBEpisode } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb-image";
+import type { TMDBSeason, TMDBEpisode } from "@/lib/tmdb";
 import { EpisodeBadge } from "@/components/episode-badge";
 import { cn } from "@/lib/utils";
 

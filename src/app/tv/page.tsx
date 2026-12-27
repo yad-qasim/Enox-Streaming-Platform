@@ -5,7 +5,7 @@ import { InfiniteGrid } from "@/components/infinite-grid";
 import { AdLeaderboard, AdRectangle, AdsterraNative } from "@/components/ads";
 import type { Metadata } from "next";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "TV Shows",

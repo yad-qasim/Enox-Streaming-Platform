@@ -12,6 +12,8 @@ import { ContinueWatching } from "@/lib/models";
 import { connectDB } from "@/lib/db";
 import { Types } from "mongoose";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const session = await auth();
 

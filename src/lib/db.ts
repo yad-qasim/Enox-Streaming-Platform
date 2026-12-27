@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
+import { env } from "@/lib/env";
 
-const MONGODB_URI = process.env.DATABASE_URL ?? "mongodb://localhost:27017/enox";
+const MONGODB_URI = env.DATABASE_URL;
 
 let cached = (global as Record<string, unknown>).mongoose;
 

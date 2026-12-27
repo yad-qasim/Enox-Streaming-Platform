@@ -1,10 +1,16 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { tvmaze } from "@/lib/tvmaze";
+import { parseBoundedInt } from "@/lib/validation";
+import { rateLimitRequest } from "@/lib/api";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const country = searchParams.get("country") || "US";
-  const days = Number(searchParams.get("days") || "7");
+  const requestedCountry = searchParams.get("country") || "US";
+  const country = /^[A-Z]{2}$/i.test(requestedCountry) ? requestedCountry.toUpperCase() : "US";
+  const days = parseBoundedInt(searchParams.get("days"), 7, 1, 14);
+
+  const limited = rateLimitRequest(request, "schedule", 60);
+  if (limited) return limited;
 
   const results: Array<{
     show: { id: number; name: string; image: string | null; network: string | null };

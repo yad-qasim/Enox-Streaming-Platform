@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Play, X } from "lucide-react";
 import { getLocalContinueWatching, type ContinueWatchingItem } from "@/lib/local-storage";
-import { tmdbImage } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb-image";
 
 export function ContinueWatchingSection() {
   const [items, setItems] = useState<ContinueWatchingItem[]>([]);

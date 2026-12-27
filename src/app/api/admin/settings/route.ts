@@ -1,24 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
 import { AppSettings } from "@/lib/models";
 import { connectDB } from "@/lib/db";
+import { forbidden, rateLimitRequest, requireAdmin } from "@/lib/api";
 
 const schema = z.object({
-  key: z.string().min(1),
-  value: z.string(),
+  key: z.string().trim().regex(/^[a-z0-9][a-z0-9_.-]{0,99}$/i),
+  value: z.string().max(2000),
 });
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.isAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const admin = await requireAdmin();
+  if (!admin) return forbidden();
+
+  const limited = rateLimitRequest(request, "admin:settings", 30, admin.userId);
+  if (limited) return limited;
 
   await connectDB();
   try {
-    const body = await request.json();
-    const data = schema.parse(body);
+    const data = schema.parse(await request.json());
     await AppSettings.findOneAndUpdate(
       { key: data.key },
       { key: data.key, value: data.value },

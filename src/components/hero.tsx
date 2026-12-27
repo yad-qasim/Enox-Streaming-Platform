@@ -6,7 +6,8 @@ import Link from "next/link";
 import { Play, Info, Star, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { tmdb, type TMDBMovie, type TMDBTV } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb-image";
+import type { TMDBMovie, TMDBTV } from "@/lib/tmdb";
 import { formatRuntime, formatYear, truncate } from "@/lib/utils";
 
 type HeroItem = TMDBMovie & TMDBTV & { media_type?: string };
@@ -38,7 +39,7 @@ export function Hero({ items }: HeroSliderProps) {
   const item = items[currentIndex];
   const isTV = item.media_type === "tv" || ("name" in item && !("title" in item));
   const title = isTV ? item.name : item.title;
-  const backdrop = tmdb.image.backdrop(item.backdrop_path, "original");
+  const backdrop = tmdbImage.backdrop(item.backdrop_path, "original");
   const date = isTV ? item.first_air_date : item.release_date;
   const runtime = isTV ? item.episode_run_time?.[0] : item.runtime;
   const genres = item.genres?.map((g) => g.name).join(", ");
@@ -53,7 +54,7 @@ export function Hero({ items }: HeroSliderProps) {
     >
       {items.map((slideItem, i) => {
         const slideIsTV = slideItem.media_type === "tv" || ("name" in slideItem && !("title" in slideItem));
-        const slideBackdrop = tmdb.image.backdrop(slideItem.backdrop_path, "original");
+        const slideBackdrop = tmdbImage.backdrop(slideItem.backdrop_path, "original");
         const slideTitle = slideIsTV ? slideItem.name : slideItem.title;
         return (
           <div

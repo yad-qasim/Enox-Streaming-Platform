@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -78,6 +78,15 @@ export function VideoPlayer({
   const hasPostMessageRef = useRef(false);
 
   const currentSource = sources[currentSourceIndex];
+  const currentSourceOrigin = useMemo(() => {
+    if (!currentSource?.url) return null;
+    try {
+      const url = new URL(currentSource.url);
+      return url.protocol === "https:" ? url.origin : null;
+    } catch {
+      return null;
+    }
+  }, [currentSource]);
 
   const toggleFullscreen = useCallback(async () => {
     if (!containerRef.current) return;
@@ -195,13 +204,14 @@ export function VideoPlayer({
   const handleSkipIntro = useCallback(() => {
     if (iframeRef.current?.contentWindow) {
       // Try multiple postMessage formats supported by different providers
+      if (!currentSourceOrigin) return;
       const iframe = iframeRef.current.contentWindow;
-      iframe.postMessage(JSON.stringify({ command: "seek", time: 90 }), "*");
-      iframe.postMessage({ command: "seek", time: 90 }, "*");
-      iframe.postMessage({ method: "setCurrentTime", value: 90 }, "*");
+      iframe.postMessage(JSON.stringify({ command: "seek", time: 90 }), currentSourceOrigin);
+      iframe.postMessage({ command: "seek", time: 90 }, currentSourceOrigin);
+      iframe.postMessage({ method: "setCurrentTime", value: 90 }, currentSourceOrigin);
     }
     setShowSkipIntro(false);
-  }, []);
+  }, [currentSourceOrigin]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -217,6 +227,7 @@ export function VideoPlayer({
     if (!isPlaying) return;
 
     const handleMessage = (event: MessageEvent) => {
+      if (!currentSourceOrigin || event.origin !== currentSourceOrigin) return;
       const data = event.data;
       if (!data || typeof data !== "object") return;
 
@@ -261,7 +272,7 @@ export function VideoPlayer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [isPlaying, hasNext, nextHref, upNextDismissed, showSkipIntro]);
+  }, [isPlaying, hasNext, nextHref, upNextDismissed, showSkipIntro, currentSourceOrigin]);
 
   return (
     <div className="space-y-4">
@@ -281,6 +292,7 @@ export function VideoPlayer({
           className="absolute inset-0 w-full h-full z-0"
           frameBorder="0"
           referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
         />
 
         {!isPlaying && (

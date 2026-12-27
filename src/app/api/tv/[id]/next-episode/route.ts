@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { tmdb } from "@/lib/tmdb";
 import { tvmaze } from "@/lib/tvmaze";
+import { parseTmdbId } from "@/lib/validation";
 
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const tvId = Number(id);
+  const tvId = parseTmdbId(id);
+  if (!tvId) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  }
 
   try {
     const details = await tmdb.tv.details(tvId);

@@ -1,17 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
 import { tmdb } from "@/lib/tmdb";
+import { parseBoundedInt } from "@/lib/validation";
+import { rateLimitRequest } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const type = (searchParams.get("type") || "all") as string;
-  const query = searchParams.get("q") || "";
-  const page = Number(searchParams.get("page") || "1");
-  const genres = searchParams.get("genres")?.split(",").map(Number).filter(Boolean) || [];
-  const year = searchParams.get("year") ? Number(searchParams.get("year")) : undefined;
-  const fromYear = searchParams.get("fromYear") ? Number(searchParams.get("fromYear")) : undefined;
-  const toYear = searchParams.get("toYear") ? Number(searchParams.get("toYear")) : undefined;
-  const sortBy = searchParams.get("sortBy") || undefined;
-  const minRating = searchParams.get("minRating") ? Number(searchParams.get("minRating")) : undefined;
+  const type = searchParams.get("type") || "all";
+  if (!["all", "movie", "tv"].includes(type)) {
+    return NextResponse.json({ error: "Invalid type" }, { status: 400 });
+  }
+
+  const limited = rateLimitRequest(request, "discover", 120);
+  if (limited) return limited;
+
+  const query = (searchParams.get("q") || "").trim().slice(0, 120);
+  const page = parseBoundedInt(searchParams.get("page"), 1, 1, 500);
+  const genres = (searchParams.get("genres")?.split(",").map(Number) || [])
+    .filter((genre) => Number.isInteger(genre) && genre > 0 && genre < 100000)
+    .slice(0, 20);
+  const parseYear = (value: string | null) => {
+    if (!value) return undefined;
+    const yearValue = Number(value);
+    return Number.isInteger(yearValue) && yearValue >= 1870 && yearValue <= 2100 ? yearValue : undefined;
+  };
+  const year = parseYear(searchParams.get("year"));
+  const fromYear = parseYear(searchParams.get("fromYear"));
+  const toYear = parseYear(searchParams.get("toYear"));
+  const allowedSorts = new Set([
+    "popularity.desc",
+    "popularity.asc",
+    "vote_average.desc",
+    "vote_average.asc",
+    "primary_release_date.desc",
+    "primary_release_date.asc",
+    "first_air_date.desc",
+    "first_air_date.asc",
+    "revenue.desc",
+    "title.asc",
+  ]);
+  const requestedSortBy = searchParams.get("sortBy") || undefined;
+  const sortBy = requestedSortBy && allowedSorts.has(requestedSortBy) ? requestedSortBy : undefined;
+  const requestedMinRating = searchParams.get("minRating") ? Number(searchParams.get("minRating")) : undefined;
+  const minRating = requestedMinRating !== undefined && Number.isFinite(requestedMinRating)
+    ? Math.min(10, Math.max(0, requestedMinRating))
+    : undefined;
 
   try {
     if (query && (!type || type === "all")) {

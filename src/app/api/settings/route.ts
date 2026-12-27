@@ -1,32 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
 import { UserSettings } from "@/lib/models";
 import { connectDB } from "@/lib/db";
-import { Types } from "mongoose";
+import { rateLimitRequest, requireUser, unauthorized } from "@/lib/api";
 
 const schema = z.object({
-  subtitleLang: z.string().min(2).max(5),
+  subtitleLang: z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/i),
   autoplay: z.boolean(),
-  preferredQuality: z.string(),
+  preferredQuality: z.enum(["auto", "360p", "480p", "720p", "1080p", "4k"]),
 });
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const limited = rateLimitRequest(request, "settings:write", 30, user.userId);
+  if (limited) return limited;
 
   await connectDB();
   try {
-    const body = await request.json();
-    const data = schema.parse(body);
-    const userId = new Types.ObjectId(session.user.id);
+    const data = schema.parse(await request.json());
 
     await UserSettings.findOneAndUpdate(
-      { userId },
+      { userId: user.userId },
       {
-        userId,
+        userId: user.userId,
         subtitleLanguage: data.subtitleLang,
         autoplay: data.autoplay,
         preferredQuality: data.preferredQuality,

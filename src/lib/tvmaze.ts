@@ -83,7 +83,7 @@ async function tvmazeFetch<T>(path: string): Promise<T | null> {
 export const tvmaze = {
   // Look up a show by IMDB ID (returns show with TVMaze ID)
   async lookupByImdb(imdbId: string): Promise<TVMazeShow | null> {
-    return tvmazeFetch<TVMazeShow>(`/lookup/shows?imdb=${imdbId}`);
+    return tvmazeFetch<TVMazeShow>(`/lookup/shows?imdb=${encodeURIComponent(imdbId)}`);
   },
 
   // Search shows by name
@@ -98,12 +98,12 @@ export const tvmaze = {
 
   // Get schedule for a specific country and date
   async getSchedule(country: string, date: string): Promise<TVMazeScheduleItem[] | null> {
-    return tvmazeFetch<TVMazeScheduleItem[]>(`/schedule?country=${country}&date=${date}`);
+    return tvmazeFetch<TVMazeScheduleItem[]>(`/schedule?country=${encodeURIComponent(country)}&date=${encodeURIComponent(date)}`);
   },
 
   // Get web/streaming schedule for a specific country and date
   async getWebSchedule(country: string, date: string): Promise<TVMazeScheduleItem[] | null> {
-    return tvmazeFetch<TVMazeScheduleItem[]>(`/schedule/web?country=${country}&date=${date}`);
+    return tvmazeFetch<TVMazeScheduleItem[]>(`/schedule/web?country=${encodeURIComponent(country)}&date=${encodeURIComponent(date)}`);
   },
 
   // Find the next unaired episode for a show using IMDB ID

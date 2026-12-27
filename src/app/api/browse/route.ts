@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { tmdb } from "@/lib/tmdb";
+import { parseBoundedInt } from "@/lib/validation";
+import { rateLimitRequest } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const type = searchParams.get("type") as "movie" | "tv" | null;
-  const page = Number(searchParams.get("page") || "1");
+  const page = parseBoundedInt(searchParams.get("page"), 1, 1, 500);
+
+  const limited = rateLimitRequest(request, "browse", 120);
+  if (limited) return limited;
 
   if (!type || (type !== "movie" && type !== "tv")) {
     return NextResponse.json({ error: "Invalid type" }, { status: 400 });

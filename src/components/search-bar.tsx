@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Search as SearchIcon, X, Film, Tv, User, Star } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { tmdbImage } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb-image";
 import { formatYear, cn } from "@/lib/utils";
 
 const RECENT_SEARCHES_KEY = "enox:recent-searches";

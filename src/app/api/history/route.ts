@@ -1,39 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
 import { WatchHistory } from "@/lib/models";
 import { connectDB } from "@/lib/db";
-import { Types } from "mongoose";
+import { mediaPayloadSchema } from "@/lib/validation";
+import { rateLimitRequest, requireUser, unauthorized } from "@/lib/api";
 
-const schema = z.object({
-  tmdbId: z.number(),
-  mediaType: z.enum(["movie", "tv"]),
-  title: z.string(),
-  posterPath: z.string().nullable().optional(),
-  season: z.number().nullable().optional(),
-  episode: z.number().nullable().optional(),
+const schema = mediaPayloadSchema.omit({ backdropPath: true }).extend({
+  season: z.number().int().min(0).max(1000).nullable().optional(),
+  episode: z.number().int().min(0).max(10000).nullable().optional(),
 });
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const limited = rateLimitRequest(request, "history:write", 60, user.userId);
+  if (limited) return limited;
 
   await connectDB();
   try {
-    const body = await request.json();
-    const data = schema.parse(body);
-    const userId = new Types.ObjectId(session.user.id);
+    const data = schema.parse(await request.json());
 
     await WatchHistory.findOneAndUpdate(
-      { userId, tmdbId: data.tmdbId, mediaType: data.mediaType },
+      { userId: user.userId, tmdbId: data.tmdbId, mediaType: data.mediaType },
       {
-        userId,
+        userId: user.userId,
         tmdbId: data.tmdbId,
         mediaType: data.mediaType,
         title: data.title,
         posterPath: data.posterPath ?? null,
+        watchedAt: new Date(),
       },
       { upsert: true, new: true }
     );
@@ -48,14 +44,13 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const limited = rateLimitRequest(request, "history:read", 120, user.userId);
+  if (limited) return limited;
 
   await connectDB();
-  const userId = new Types.ObjectId(session.user.id);
-  const items = await WatchHistory.find({ userId }).sort({ updatedAt: -1 }).limit(50).lean();
-
+  const items = await WatchHistory.find({ userId: user.userId }).sort({ updatedAt: -1 }).limit(100).lean();
   return NextResponse.json({ items });
 }

@@ -1,26 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { WatchLater } from "@/lib/models";
 import { connectDB } from "@/lib/db";
-import { Types } from "mongoose";
+import { mediaTypeSchema, parseTmdbId } from "@/lib/validation";
+import { rateLimitRequest, requireUser, unauthorized } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const limited = rateLimitRequest(request, "watch-later:check", 120, user.userId);
+  if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
-  const tmdbId = Number(searchParams.get("tmdbId"));
-  const mediaType = searchParams.get("mediaType") as "movie" | "tv" | null;
+  const tmdbId = parseTmdbId(searchParams.get("tmdbId"));
+  const mediaType = mediaTypeSchema.safeParse(searchParams.get("mediaType"));
 
-  if (!tmdbId || !mediaType) {
-    return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
+  if (!tmdbId || !mediaType.success) {
+    return NextResponse.json({ error: "Invalid parameters" }, { status: 400 });
   }
 
   await connectDB();
-  const userId = new Types.ObjectId(session.user.id);
-  const item = await WatchLater.findOne({ userId, tmdbId, mediaType });
-
+  const item = await WatchLater.findOne({ userId: user.userId, tmdbId, mediaType: mediaType.data }).select("_id").lean();
   return NextResponse.json({ inList: Boolean(item) });
 }

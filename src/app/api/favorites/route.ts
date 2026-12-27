@@ -1,34 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
 import { Favorite } from "@/lib/models";
 import { connectDB } from "@/lib/db";
-import { Types } from "mongoose";
-
-const favoriteSchema = z.object({
-  tmdbId: z.number(),
-  mediaType: z.enum(["movie", "tv"]),
-  title: z.string(),
-  posterPath: z.string().nullable().optional(),
-  backdropPath: z.string().nullable().optional(),
-});
+import { mediaPayloadSchema } from "@/lib/validation";
+import { rateLimitRequest, requireUser, unauthorized } from "@/lib/api";
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const limited = rateLimitRequest(request, "favorites:write", 30, user.userId);
+  if (limited) return limited;
 
   await connectDB();
   try {
-    const body = await request.json();
-    const data = favoriteSchema.parse(body);
-    const userId = new Types.ObjectId(session.user.id);
+    const data = mediaPayloadSchema.parse(await request.json());
 
     await Favorite.findOneAndUpdate(
-      { userId, tmdbId: data.tmdbId, mediaType: data.mediaType },
+      { userId: user.userId, tmdbId: data.tmdbId, mediaType: data.mediaType },
       {
-        userId,
+        userId: user.userId,
         tmdbId: data.tmdbId,
         mediaType: data.mediaType,
         title: data.title,
@@ -48,34 +39,33 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const limited = rateLimitRequest(request, "favorites:write", 30, user.userId);
+  if (limited) return limited;
 
   await connectDB();
   try {
-    const body = await request.json();
-    const data = favoriteSchema.pick({ tmdbId: true, mediaType: true }).parse(body);
-    const userId = new Types.ObjectId(session.user.id);
-
-    await Favorite.deleteOne({ userId, tmdbId: data.tmdbId, mediaType: data.mediaType });
-
+    const data = mediaPayloadSchema.pick({ tmdbId: true, mediaType: true }).parse(await request.json());
+    await Favorite.deleteOne({ userId: user.userId, tmdbId: data.tmdbId, mediaType: data.mediaType });
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+    }
     return NextResponse.json({ error: "Failed to remove favorite" }, { status: 500 });
   }
 }
 
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const limited = rateLimitRequest(request, "favorites:read", 120, user.userId);
+  if (limited) return limited;
 
   await connectDB();
-  const userId = new Types.ObjectId(session.user.id);
-  const favorites = await Favorite.find({ userId }).sort({ createdAt: -1 });
-
+  const favorites = await Favorite.find({ userId: user.userId }).sort({ createdAt: -1 }).limit(200).lean();
   return NextResponse.json({ favorites });
 }

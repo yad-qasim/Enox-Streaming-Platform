@@ -3,7 +3,7 @@ import { resolveUniverse } from "@/lib/universes";
 import { UniverseDetail } from "./universe-detail";
 import { AdRectangle } from "@/components/ads";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   return { title: "Universe - Enoxx" };
